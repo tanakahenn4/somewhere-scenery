@@ -2312,7 +2312,7 @@ background:
 #sceneryWindowTabs [role="tab"] {
   position: relative; flex: none; margin: 0; padding: 0 23px 0 12px;
   border: 0; border-radius: 8px 8px 0 0; text-align: left;
-  background: #bcade2; color: #382b56; cursor: pointer;
+  background: #bcade2; color: #000000; cursor: pointer;
   font: 320 16px/normal "Segoe UI", "Yu Gothic UI", sans-serif;
   letter-spacing: .02em; white-space: nowrap;
   clip-path: polygon(0 0, calc(100% - var(--slope)) 0, 100% 100%, 0 100%);
@@ -2321,7 +2321,7 @@ background:
 #sceneryWindowTabs #scenerySettingsTab {
   margin-left: calc(-1 * var(--slope)); padding-inline: 22px 21px;
 }
-#sceneryWindowTabs [aria-selected="true"] { color: #33214f; background: var(--window-surface); }
+#sceneryWindowTabs [aria-selected="true"] { background: var(--window-surface); }
 #sceneryWindowTabs [role="tab"]:hover { filter: brightness(1.06); }
 @container (max-width: 345px) {
   #sceneryWindowTabs::after { content: none; }
