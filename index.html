@@ -2297,6 +2297,11 @@ background:
   content: ""; position: absolute; inset: 5px 0 0 -1px; z-index: -1;
   background: #5039a6; border-radius: 8px 8px 0 0; pointer-events: none;
 }
+#sceneryDetailCard[data-window-mode="map"] .is-maximize::before { border-width: 2px; }
+#sceneryDetailCard[data-window-mode="map"] .is-close::before,
+#sceneryDetailCard[data-window-mode="map"] .is-close::after {
+  height: 2px; margin-top: -0.5px;
+}
 #sceneryWindowTabs {
   --slope: 15px;
   position: absolute; left: 0; top: 7px; bottom: 0; right: 110px;
@@ -2313,7 +2318,7 @@ background:
   position: relative; flex: none; margin: 0; padding: 0 23px 0 12px;
   border: 0; border-radius: 8px 8px 0 0; text-align: left;
   background: #bcade2; color: #000000; cursor: pointer;
-  font: 320 16px/normal "Segoe UI", "Yu Gothic UI", sans-serif;
+  font: 500 16px/normal "Segoe UI", "Yu Gothic UI", sans-serif;
   letter-spacing: .02em; white-space: nowrap;
   clip-path: polygon(0 0, calc(100% - var(--slope)) 0, 100% 100%, 0 100%);
 }
