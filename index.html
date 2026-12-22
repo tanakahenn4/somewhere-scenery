@@ -1836,7 +1836,7 @@ background:
   }
 }
 
-/* スマホでもカードを原寸で描画し、下端からスライドさせる。 */
+/* スマホでは縦持ちは下端、横持ちは左端からカードを引き出す。 */
 #randomViewDock { display: contents; }
 #randomViewToggle { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -1955,6 +1955,7 @@ background:
   #app {
     --side-navigation-width: 36px;
     --landscape-window-width: 214px;
+    --ticket-bottom: calc(var(--random-controls-height, 25px) + 9px + var(--row-lift, 0px));
     --side-panel-width: clamp(218px, 46vw, 300px);
   }
 
@@ -2045,7 +2046,7 @@ background:
 
   #compass-container {
     left: 6px;
-    bottom: calc(34px + var(--row-lift, 0px));
+    bottom: calc(var(--ticket-bottom) + var(--random-card-height, 84px) + 8px);
     width: 34px;
     height: 34px;
   }
@@ -2120,14 +2121,33 @@ background:
   #sceneryDetailActions #sceneryDetailDeleteButton { flex: 0 0 44px; }
   #sceneryDetailActions #sceneryDetailRegisterButton { margin-left: auto; padding-inline: 8px; }
 
-  /* 横画面では更新ボタンの後ろを通して収納する。 */
-  #randomViewDock { bottom: var(--row-lift, 0px); }
+  /* 横持ちではカード右半分を残し、左下から真横に引き出す。 */
+  #randomViewDock { bottom: 0; }
   #randomViewCard {
-    --map-width: calc(100vw - var(--side-navigation-width));
-    --ticket-space: min(var(--controls-right, 100vw), var(--map-width) - var(--landscape-window-width) - 12px);
+    --ticket-axis: x;
     --ticket-width: 156px;
-    left: clamp(var(--ticket-width) / 2 + 8px, var(--ticket-space) - var(--ticket-width) / 2, var(--map-width) / 2);
-    bottom: calc(var(--random-controls-height, 30px) + 1px + var(--ticket-gap));
+    --ticket-peek: 84px;
+    --ticket-gap: 6px;
+    left: calc(var(--ticket-width) / 2 + var(--ticket-gap));
+    bottom: var(--ticket-bottom);
+    translate: calc((var(--ticket-progress) - 1) * (100% - var(--ticket-peek) + var(--ticket-gap))) 0;
+  }
+  #randomViewCard #randomViewToggle[aria-expanded="false"] {
+    left: auto;
+    width: var(--ticket-peek);
+    height: 100%;
+  }
+
+  /* 収納時に文字や履歴ボタンが途中で切れないよう、印刷面のバーコードを見せる。 */
+  #randomViewCard:not(.is-sliding) #scenery-card-integrated[inert] :is(.topline span:first-child, strong span, .history) {
+    visibility: hidden;
+  }
+  #randomViewHistoryControls.footer { position: relative; }
+  #randomViewCard:not(.is-sliding) #scenery-card-integrated[inert] .barcode {
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    width: calc(var(--ticket-peek) - 14px);
   }
 
 }
@@ -2750,7 +2770,7 @@ background:
           <span class="topline" aria-hidden="true"><span>◀ DESTINATION: SOMEWHERE UNKNOWN</span><span>No. 0017</span></span>
           <button id="randomViewButton" class="jump" type="button" aria-label="どこかの風景へランダム移動">
             <span class="mark" aria-hidden="true">IC CARD</span>
-            <strong>どこかの風景へランダム移動</strong>
+            <strong><span>どこかの風景へ</span>ランダム移動</strong>
             <span class="subtitle" aria-hidden="true">RANDOM VIEW ACCESS</span>
           </button>
           <nav id="randomViewHistoryControls" class="footer" aria-label="風景の移動履歴">
@@ -3959,15 +3979,13 @@ function setupRandomViewCardAppearance() {
     container.replaceChildren(fragment);
   };
 
-  const dock = document.getElementById("randomViewDock");
+  const app = document.getElementById("app");
   const controls = document.getElementById("controls");
-  const updateButton = document.getElementById("loadDataButton");
   const fitRandomViewCard = () => {
     if (randomViewTouchMedia.matches) {
       card.style.height = "";
-      dock.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
-      const right = updateButton.getBoundingClientRect().right - dock.getBoundingClientRect().left;
-      dock.style.setProperty("--controls-right", right + "px");
+      app.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
+      app.style.setProperty("--random-card-height", card.offsetHeight + "px");
       return;
     }
     const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
@@ -3979,7 +3997,6 @@ function setupRandomViewCardAppearance() {
   const observer = new ResizeObserver(fitRandomViewCard);
   observer.observe(card);
   observer.observe(controls);
-  observer.observe(updateButton);
   randomViewTouchMedia.addEventListener("change", fitRandomViewCard);
   fitRandomViewCard();
 }
@@ -4034,7 +4051,12 @@ function setupRandomViewButton() {
     });
   });
 
-  // 上端を指で引き上げ、開いたカードはどこからでも下に戻せる。
+  // どちらの向きでも、カードを開く方向を正として移動量を求める。
+  const slideDistance = event => {
+    const dx = event.clientX - touchStart.x;
+    const dy = event.clientY - touchStart.y;
+    return touchStart.horizontal ? { along: dx, across: dy } : { along: -dy, across: dx };
+  };
   const finishSlide = () => {
     touchStart = null;
     card.classList.remove("is-sliding");
@@ -4045,31 +4067,31 @@ function setupRandomViewButton() {
     swiped = false;
     if (!randomViewTouchMedia.matches || event.pointerType === "mouse") return;
     const style = getComputedStyle(card);
-    const travel = card.offsetHeight - parseFloat(style.getPropertyValue("--ticket-peek"))
-      + parseFloat(style.getPropertyValue("--ticket-gap"));
+    const horizontal = style.getPropertyValue("--ticket-axis").trim() === "x";
+    const travel = (horizontal ? card.offsetWidth : card.offsetHeight)
+      - parseFloat(style.getPropertyValue("--ticket-peek")) + parseFloat(style.getPropertyValue("--ticket-gap"));
     touchStart = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
-      travel, progress: isOpen() ? 1 : 0
+      horizontal, travel, progress: isOpen() ? 1 : 0
     };
     event.target.setPointerCapture?.(event.pointerId);
   });
 
   card.addEventListener("pointermove", event => {
     if (event.pointerId !== touchStart?.id) return;
-    const dy = event.clientY - touchStart.y;
-    if (!swiped && (Math.abs(dy) < 7 || Math.abs(dy) <= Math.abs(event.clientX - touchStart.x))) return;
+    const { along, across } = slideDistance(event);
+    if (!swiped && (Math.abs(along) < 7 || Math.abs(along) <= Math.abs(across))) return;
     swiped = true;
     card.classList.add("is-sliding");
-    const progress = touchStart.progress - dy / touchStart.travel;
+    const progress = touchStart.progress + along / touchStart.travel;
     card.style.setProperty("--ticket-progress", Math.max(0, Math.min(1, progress)));
   });
 
   card.addEventListener("pointerup", event => {
     if (event.pointerId !== touchStart?.id) return;
-    const dx = event.clientX - touchStart.x;
-    const dy = event.clientY - touchStart.y;
-    swiped = swiped || Math.hypot(dx, dy) >= SWIPE_THRESHOLD;
-    if (Math.abs(dy) >= SWIPE_THRESHOLD && Math.abs(dy) > Math.abs(dx)) setOpen(dy < 0);
+    const { along, across } = slideDistance(event);
+    swiped = swiped || Math.hypot(along, across) >= SWIPE_THRESHOLD;
+    if (Math.abs(along) >= SWIPE_THRESHOLD && Math.abs(along) > Math.abs(across)) setOpen(along > 0);
     finishSlide();
   });
 
