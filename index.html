@@ -360,8 +360,8 @@
     cursor: pointer;
   }
 
-  #randomViewCard button:enabled:hover {
-    background: #4056b6;
+  @media (hover: hover) {
+    #randomViewCard button:enabled:hover { background: #4056b6; }
   }
 
   #randomViewCard .history:focus-visible {
@@ -1836,29 +1836,109 @@ background:
   }
 }
 
-@media (hover: none) {
+/* タッチでは下の操作バーの上に取っ手を固定し、カードだけを上に開く。 */
+#randomViewHandle { display: none; }
+@media (hover: none) and (pointer: coarse) {
   #randomViewCard {
-    --random-card-visible-height: 76px;
+    --random-card-visible-height: 100%;
+    --ticket-width: 270px;
+    --handle-height: 40px;
+    position: absolute;
+    left: calc((100% - var(--side-navigation-width)) / 2);
+    bottom: calc(var(--random-controls-height, 70px) + 24px);
+    width: max-content;
+    height: auto;
+    transition: none;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 
-  #randomViewCard:hover {
-    transform: translate(-50%, calc(100% - var(--random-card-visible-height)));
+  #randomViewCard #randomViewHandle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--handle-height);
+    margin: 0;
+    padding: 0 12px;
+    border: 3px solid #203eb3;
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px #e99fce, 0 2px 5px #0c175638;
+    background: linear-gradient(125deg, #1735a7, #192995);
+    color: #ffd0ee;
+    font: 650 13px/1.2 system-ui, sans-serif;
+    letter-spacing: .04em;
+    cursor: pointer;
+    touch-action: manipulation;
   }
-
-  #randomViewCard.is-touch-expanded,
-  #randomViewCard.is-touch-expanded:hover {
-    transform: translate(-50%, 0);
+  #randomViewHandle::before {
+    content: "";
+    width: 16px;
+    height: 13px;
+    background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px,
+      currentColor 3px 5px, transparent 5px 6px, currentColor 6px 7px, transparent 7px 9px);
   }
+  #randomViewHandle span { font-size: 10px; }
+  #randomViewHandle[aria-expanded="true"] span { transform: rotate(180deg); }
+  #randomViewHandle:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 
-  #randomViewHistoryControls .history {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.16s ease-out;
+  #randomViewCard #scenery-card-integrated {
+    inset: auto auto calc(100% + 4px) 50%;
+    transform: translateX(-50%);
+    width: min(var(--ticket-width), calc(100vw - var(--side-navigation-width) - 16px));
+    height: auto;
+    container-type: inline-size;
+    user-select: none;
   }
-
-  #randomViewCard.is-touch-expanded #randomViewHistoryControls .history {
-    opacity: 1;
-    pointer-events: auto;
+  #randomViewHandle[aria-expanded="false"] + #scenery-card-integrated { display: none; }
+  #randomViewCard .ticket-scale-box, #randomViewCard .ticket {
+    width: 100%;
+    height: auto;
+  }
+  #randomViewCard .ticket {
+    padding: 5px;
+    border-radius: 13px;
+    box-shadow: 0 3px 9px #10174740;
+  }
+  #randomViewCard .face { height: auto; padding: 0 6px 5px; border-radius: 9px; }
+  #randomViewCard .topline { min-height: 19px; margin: 0 2px; }
+  #randomViewCard .topline span:first-child, #randomViewCard .topline span:last-child {
+    font-size: 3.25cqi;
+    translate: none;
+  }
+  #randomViewButton.jump {
+    width: 100%;
+    margin: 0;
+    padding: 4px 2px 6px;
+    touch-action: pinch-zoom;
+  }
+  #randomViewCard .mark, #randomViewCard strong, #randomViewCard .subtitle {
+    display: block;
+    width: 100%;
+    margin: 0;
+    text-align: right;
+    translate: none;
+    line-height: 1.3;
+  }
+  #randomViewCard .mark { font-size: 3.3cqi; }
+  #randomViewCard strong { margin: 3px 0; text-align: center; font-size: 6.35cqi; }
+  #randomViewCard .subtitle { font-size: 4cqi; }
+  #randomViewHistoryControls.footer { gap: 5px; padding-top: 5px; }
+  #randomViewCard .barcode { width: 100%; height: 26px; translate: none; }
+  #randomViewCard .barcode-clip { inset: 0 3px; }
+  #randomViewCard .history {
+    min-width: 60px;
+    min-height: 36px;
+    padding: 0 6px;
+    font-size: 12px;
+    touch-action: manipulation;
+  }
+  #randomViewCard button:enabled:active { filter: brightness(1.22); }
+  @media (prefers-reduced-motion: no-preference) {
+    #randomViewCard .ticket-scale-box { animation: show-mobile-ticket 160ms ease-out; }
+    @keyframes show-mobile-ticket {
+      from { opacity: 0; transform: translateY(10px); }
+    }
   }
 }
 
@@ -1883,6 +1963,7 @@ background:
 
   #app {
     --side-navigation-width: 36px;
+    --landscape-window-width: 214px;
     --side-panel-width: clamp(218px, 46vw, 300px);
   }
 
@@ -2041,21 +2122,16 @@ background:
   #sceneryDetailActions #sceneryDetailRegisterButton { margin-left: auto; padding-inline: 8px; }
 
   #randomViewCard {
-    --random-card-visible-height: 21px;
-    left: 50%;
-    bottom: 34px;
-    width: min(29vw, 150px);
-    touch-action: none;
+    /* 短い横画面では右上のウィンドウを避け、取っ手とカードを一緒に左に寄せる。 */
+    --map-width: calc(100vw - var(--side-navigation-width));
+    --ticket-space: calc(var(--map-width) - var(--landscape-window-width) - 12px);
+    --ticket-width: clamp(206px, var(--ticket-space) - 8px, 244px);
+    left: clamp(var(--ticket-width) / 2 + 8px, var(--ticket-space) - var(--ticket-width) / 2, var(--map-width) / 2);
+    --handle-height: 34px;
+    bottom: calc(var(--random-controls-height, 30px) + 8px);
   }
-
-  #randomViewCard:hover {
-    transform: translate(-50%, calc(100% - var(--random-card-visible-height)));
-  }
-
-  #randomViewCard.is-touch-expanded,
-  #randomViewCard.is-touch-expanded:hover {
-    transform: translate(-50%, 0);
-  }
+  #randomViewCard #randomViewHandle { padding-inline: 10px; font-size: 12px; }
+  #randomViewCard .history { min-height: 32px; font-size: 11px; }
 
 }
 
@@ -2247,7 +2323,7 @@ background:
   #sceneryDetailCard.scenery-window-frame .map-overview-actions { flex-wrap: wrap; }
 }
 @media (orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
-  #sceneryDetailCardViewport { --detail-window-width: 214px; }
+  #sceneryDetailCardViewport { --detail-window-width: var(--landscape-window-width); }
   #sceneryDetailCard.scenery-window-frame .window-controls { gap: 3px; }
   #sceneryDetailCard.scenery-window-frame .window-control { width: 22px; min-width: 22px; height: 18px; min-height: 18px; }
   #sceneryDetailCard.scenery-window-frame .is-minimize::before { left: 5px; top: 11px; }
@@ -2668,6 +2744,7 @@ background:
 </div>
 
 <div id="randomViewCard" role="group" aria-label="どこかの風景 ICカード">
+  <button id="randomViewHandle" type="button" aria-expanded="false" aria-controls="scenery-card-integrated">ICカード<span aria-hidden="true">▲</span></button>
   <div id="scenery-card-integrated">
     <div class="ticket-scale-box">
       <div class="ticket">
@@ -3824,6 +3901,8 @@ function recordCurrentMapView(detailData = null, detailMarker = null) {
   }, detailData, detailMarker);
 }
 
+const randomViewTouchMedia = window.matchMedia("(hover: none) and (pointer: coarse)");
+
 function setupRandomViewCardAppearance() {
   const card = document.getElementById("randomViewCard");
   if (!card || card.dataset.appearanceReady === "true") return;
@@ -3864,14 +3943,24 @@ function setupRandomViewCardAppearance() {
     container.replaceChildren(fragment);
   };
 
+  const controls = document.getElementById("controls");
   const fitRandomViewCard = () => {
+    if (randomViewTouchMedia.matches) {
+      // 縦向きの2段表示や回転にも追従し、表示中のカードを操作バーから離す。
+      card.style.height = "";
+      card.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
+      return;
+    }
     const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
     card.style.setProperty("--random-card-scale", scale);
     card.style.height = (BASE_CARD_HEIGHT * scale) + "px";
   };
 
   populateBarcode(barcodeTrack, 3513401049, 45);
-  new ResizeObserver(fitRandomViewCard).observe(card);
+  const observer = new ResizeObserver(fitRandomViewCard);
+  observer.observe(card);
+  observer.observe(controls);
+  randomViewTouchMedia.addEventListener("change", fitRandomViewCard);
   fitRandomViewCard();
 }
 
@@ -3881,17 +3970,25 @@ function setupRandomViewButton() {
   const button = document.getElementById("randomViewButton");
   const backButton = document.getElementById("randomViewHistoryBack");
   const forwardButton = document.getElementById("randomViewHistoryForward");
-  const touchOnlyMedia = window.matchMedia("(hover: none) and (pointer: coarse)");
-  const landscapeTouchMedia = window.matchMedia(
-    "(orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse)"
-  );
+  const handle = document.getElementById("randomViewHandle");
+  const isOpen = () => handle.getAttribute("aria-expanded") === "true";
+  const setOpen = open => {
+    handle.setAttribute("aria-expanded", String(open));
+  };
+  handle.addEventListener("click", () => setOpen(!isOpen()));
+  card.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isOpen()) {
+      setOpen(false);
+      handle.focus({ preventScroll: true });
+    }
+  });
+  randomViewTouchMedia.addEventListener("change", () => setOpen(false));
+
   const SWIPE_DOWN_THRESHOLD = 24;
   let isMoving = false;
   let touchStartX = 0;
   let touchStartY = 0;
   let activeTouchPointerId = null;
-  let suppressNextClick = false;
-  let suppressClickTimer = null;
   let keyboardInteraction = false;
 
   document.addEventListener("keydown", event => {
@@ -3915,7 +4012,7 @@ function setupRandomViewButton() {
   });
 
   button.addEventListener("pointerdown", event => {
-    if (!landscapeTouchMedia.matches || event.pointerType === "mouse" || !event.isPrimary) return;
+    if (!randomViewTouchMedia.matches || event.pointerType === "mouse" || !event.isPrimary) return;
     activeTouchPointerId = event.pointerId;
     touchStartX = event.clientX;
     touchStartY = event.clientY;
@@ -3931,20 +4028,11 @@ function setupRandomViewButton() {
     const isDownwardSwipe = deltaY >= SWIPE_DOWN_THRESHOLD && deltaY > Math.abs(deltaX);
     if (!isDownwardSwipe) return;
 
-    card.classList.remove("is-touch-expanded");
-    suppressNextClick = true;
-    clearTimeout(suppressClickTimer);
-    suppressClickTimer = setTimeout(() => {
-      suppressNextClick = false;
-    }, 500);
+    setOpen(false);
   });
 
   button.addEventListener("pointercancel", event => {
     if (event.pointerId === activeTouchPointerId) activeTouchPointerId = null;
-  });
-
-  landscapeTouchMedia.addEventListener?.("change", event => {
-    if (!event.matches) card.classList.remove("is-touch-expanded");
   });
 
   backButton.addEventListener("click", () => navigatePanoramaHistory(-1));
@@ -3954,23 +4042,11 @@ function setupRandomViewButton() {
   document.addEventListener("pointerdown", event => {
     keyboardInteraction = false;
     card.classList.remove("is-keyboard-focused");
-    if (!touchOnlyMedia.matches || !card.classList.contains("is-touch-expanded")) return;
-    if (!card.contains(event.target)) card.classList.remove("is-touch-expanded");
-  });
+    if (isOpen() && !card.contains(event.target)) setOpen(false);
+  }, true);
 
   button.addEventListener("click", () => {
-    if (touchOnlyMedia.matches) {
-      if (suppressNextClick) {
-        suppressNextClick = false;
-        clearTimeout(suppressClickTimer);
-        return;
-      }
-
-      if (!card.classList.contains("is-touch-expanded")) {
-        card.classList.add("is-touch-expanded");
-        return;
-      }
-    }
+    if (randomViewTouchMedia.matches && !isOpen()) return;
 
     if (isMoving) return;
     isMoving = true;
@@ -4003,7 +4079,13 @@ function setupRandomViewButton() {
         Math.floor(Math.random() * selectableCandidates.length)
       ];
 
-      showPanorama(selected.view, selected.marker.jsonData, selected.marker);
+      showPanorama(selected.view, selected.marker.jsonData, selected.marker, {
+        onSuccess: () => {
+          if (!isOpen()) return;
+          setOpen(false);
+          if (keyboardInteraction) handle.focus({ preventScroll: true });
+        }
+      });
     }, 190);
   });
 }
