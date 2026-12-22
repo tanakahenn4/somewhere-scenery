@@ -738,17 +738,6 @@ background:
     filter: brightness(1.06);
   }
 
-  #sceneryDetailCard .window-name {
-    min-width: 0;
-    margin-right: auto;
-    overflow: hidden;
-    font-size: 16px;
-    font-weight: 320;
-    letter-spacing: 0.02em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   #sceneryDetailCard .window-controls {
     display: flex;
     flex: 0 0 auto;
@@ -1978,10 +1967,6 @@ background:
     padding-inline: 12px;
   }
 
-  #sceneryDetailCard .window-name {
-    font-size: 11px;
-  }
-
   #sceneryDetailCard .scenery-detail-content {
     padding: 3px 10px 4px;
   }
@@ -2019,6 +2004,7 @@ background:
   }
 
   #sceneryDetailActions button {
+    min-width: 0;
     padding-inline: 4px;
     font-size: 10px;
   }
@@ -2084,14 +2070,10 @@ background:
 /* ウィンドウ外側の薄い影を親要素で切り取らない。 */
 #sceneryDetailCardViewport:has(#sceneryDetailCard.scenery-window-frame) { overflow: visible; }
 #sceneryDetailCard.scenery-window-frame {
-  --window-surface: #e3cffc;
-  --window-text: #1a1139;
+  --window-surface: #e2ccfb;
+  --window-text: #382b56;
   --window-tab-active: #4432b7;
-  --window-tab-edge: #290e4d;
   --window-tab-inactive: #e9dcf4;
-  --window-button-surface: #e9ddef;
-  --window-button-text: #654b79;
-  --window-button-border: #bda6cf;
   --window-panel-edge: #aa94bf;
   --window-accent: #a38bc7;
   isolation: isolate;
@@ -2112,26 +2094,10 @@ background:
 }
 #sceneryDetailCard.scenery-window-frame.is-collapsed::after { content: none; }
 #sceneryDetailCard.scenery-window-frame .window-titlebar {
+  isolation: isolate; container-type: inline-size;
   position: relative; height: var(--detail-titlebar-height);
   min-height: var(--detail-titlebar-height);
   padding: 0 4px; margin-left: 1px; background: transparent; border: 0;
-}
-#sceneryDetailCard.scenery-window-frame .window-name {
-  position: absolute; isolation: isolate; left: 0; top: 5px;
-  width: min(330px, calc(100% - 110px)); height: 30px;
-  display: flex; align-items: center; padding: 0 16px; margin: 0;
-  color: #fff9ff; background: var(--window-tab-edge);
-  border-radius: 5px 0 0 0;
-  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 100%, 0 100%);
-  font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
-  font-size: 16px; font-weight: 320; letter-spacing: .02em;
-  line-height: normal; text-shadow: none;
-}
-#sceneryDetailCard.scenery-window-frame .window-name::before {
-  content: ""; position: absolute; inset: 2px; z-index: -1;
-  background: var(--window-tab-active); pointer-events: none;
-  border-radius: 3px 0 0 0;
-  clip-path: polygon(0 0, calc(100% - 23px) 0, 100% 100%, 0 100%);
 }
 #sceneryDetailCard.scenery-window-frame .window-controls { gap: 5px; margin-left: auto; }
 #sceneryDetailCard.scenery-window-frame .window-control {
@@ -2147,11 +2113,11 @@ background:
   width: 10px; height: 2px; left: 8px; top: 13px; transform: none;
 }
 #sceneryDetailCard.scenery-window-frame .is-maximize::before {
-  width: 10px; height: 9px; left: 8px; top: 6px; border-top-width: 2px; transform: none;
+  width: 10px; height: 9px; left: 8px; top: 6px; border-width: 2px; transform: none;
 }
 #sceneryDetailCard.scenery-window-frame .is-close::before,
 #sceneryDetailCard.scenery-window-frame .is-close::after {
-  left: 7px; top: 11px; transform: rotate(45deg);
+  left: 7px; top: 11px; height: 2px; margin-top: -0.5px; transform: rotate(45deg);
 }
 #sceneryDetailCard.scenery-window-frame .is-close::after { transform: rotate(-45deg); }
 #sceneryDetailCard.scenery-window-frame .window-content {
@@ -2195,13 +2161,20 @@ background:
   letter-spacing: .06em; color: var(--window-text); line-height: normal;
 }
 #sceneryDetailCard.scenery-window-frame .map-overview-actions { gap: 8px; margin-bottom: 14px; }
-#sceneryDetailCard.scenery-window-frame .map-overview-actions button {
-  min-height: 31px; padding: 5px 14px; color: var(--window-text);
-  background: linear-gradient(#fff9, #fff3); border: 1px solid #b499ce;
+#sceneryDetailCard.scenery-window-frame .map-overview-actions button,
+#sceneryDetailCard.scenery-window-frame #sceneryDetailActions button {
+  color: var(--window-text); border: 1px solid #b499ce; border-radius: 3px;
+  background: linear-gradient(#fff9, #fff3);
   box-shadow: inset 1px 1px #fff8, 1px 1px #8664a32b;
-  font: 400 12px/normal "Segoe UI", "Yu Gothic UI", sans-serif; border-radius: 3px;
 }
-#sceneryDetailCard.scenery-window-frame .map-overview-actions button:hover { background: #fff; color: #452481; }
+#sceneryDetailCard.scenery-window-frame .map-overview-actions button {
+  min-height: 31px; padding: 5px 14px;
+  font: 400 12px/normal "Segoe UI", "Yu Gothic UI", sans-serif;
+}
+#sceneryDetailCard.scenery-window-frame .map-overview-actions button:hover,
+#sceneryDetailCard.scenery-window-frame #sceneryDetailActions button:enabled:hover {
+  background: #fff; color: #452481;
+}
 #sceneryDetailCard.scenery-window-frame .map-overview-filters label {
   margin: 0; min-height: 25px; padding: 2px 3px 2px 32px; color: var(--window-text);
   border-bottom: 1px solid transparent; font-size: 14px; line-height: 1.5;
@@ -2227,10 +2200,6 @@ background:
   background-clip: padding-box;
   overflow: clip;
 }
-#sceneryDetailCard.scenery-window-frame #sceneryDetailActions button {
-  color: var(--window-button-text); background: var(--window-button-surface);
-  border-color: var(--window-button-border);
-}
 #sceneryDetailCard.scenery-window-frame #sceneryDetailActions button:hover {
   border-color: var(--window-accent);
   box-shadow: inset 0 -2px 0 #d8c6e5;
@@ -2254,6 +2223,11 @@ background:
   background: var(--window-accent); border-color: var(--window-surface);
 }
 #sceneryDetailCard.scenery-window-frame .post-body::-webkit-scrollbar-thumb:hover { background: #9276b9; }
+/* 狭い画面でもメモの操作を枠内に収める。 */
+@media (max-width: 389px) {
+  #sceneryDetailActions { gap: 6px; max-width: 100%; flex-wrap: wrap; }
+  #sceneryDetailActions button { min-width: 50px; padding-inline: 6px; }
+}
 /* 狭い画面だけは、実データの件数・操作部を枠内に収める。 */
 @media (max-width: 520px) {
   #sceneryDetailCard.scenery-window-frame .map-overview-content { padding: 14px 10px; }
@@ -2261,14 +2235,6 @@ background:
 }
 @media (orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
   #sceneryDetailCardViewport { --detail-window-width: 230px; }
-  #sceneryDetailCard.scenery-window-frame .window-name {
-    top: 2px; height: 17px; width: calc(100% - 78px); padding-inline: 6px; font-size: 11px;
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
-  }
-  #sceneryDetailCard.scenery-window-frame .window-name::before {
-    inset: 1px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 100%, 0 100%);
-    border-top-left-radius: 4px;
-  }
   #sceneryDetailCard.scenery-window-frame .window-controls { gap: 3px; }
   #sceneryDetailCard.scenery-window-frame .window-control { width: 22px; min-width: 22px; height: 18px; min-height: 18px; }
   #sceneryDetailCard.scenery-window-frame .is-minimize::before { left: 5px; top: 11px; }
@@ -2284,40 +2250,28 @@ background:
 </style>
 <style id="sceneryWindowTabsTheme">
 #sceneryDetailCard[data-window-mode="map"] .window-name { display: none; }
-/* 地図のタブと帯だけを配色。外枠、操作ボタン、メモ帳は共通のまま。 */
-#sceneryDetailCard.scenery-window-frame[data-window-mode="map"] {
-  --window-surface: #e2ccfb;
-  --window-text: #382b56;
-}
-#sceneryDetailCard[data-window-mode="map"] .window-titlebar {
-  isolation: isolate;
-  container-type: inline-size;
-}
-#sceneryDetailCard[data-window-mode="map"] .window-titlebar::before {
+/* 地図のタブとストリートビューの見出しを、同じ帯の中に表示する。 */
+#sceneryDetailCard .window-titlebar::before {
   content: ""; position: absolute; inset: 5px 0 0 -1px; z-index: -1;
   background: #5039a6; border-radius: 8px 8px 0 0; pointer-events: none;
 }
-#sceneryDetailCard[data-window-mode="map"] .is-maximize::before { border-width: 2px; }
-#sceneryDetailCard[data-window-mode="map"] .is-close::before,
-#sceneryDetailCard[data-window-mode="map"] .is-close::after {
-  height: 2px; margin-top: -0.5px;
-}
-#sceneryWindowTabs {
+#sceneryWindowTabs:not([hidden]) { display: flex; }
+#sceneryDetailCard .window-name { display: flex; align-items: center; }
+#sceneryDetailCard .window-headings {
   --slope: 15px;
   position: absolute; left: 0; top: 7px; bottom: 0; right: 110px;
   display: flex; align-items: stretch;
 }
-#sceneryWindowTabs[hidden] { display: none; }
-#sceneryWindowTabs::after {
+#sceneryDetailCard .window-headings::after {
   content: "✧ · ✦" / "";
   flex: 1; align-self: center; text-align: center; color: white;
   font: 14px "Segoe UI Symbol", sans-serif; letter-spacing: 3px;
   white-space: nowrap; pointer-events: none;
 }
-#sceneryWindowTabs [role="tab"] {
+#sceneryDetailCard .window-headings :is([role="tab"], .window-name) {
   position: relative; flex: none; margin: 0; padding: 0 23px 0 12px;
   border: 0; border-radius: 8px 8px 0 0; text-align: left;
-  background: #bcade2; color: #201923; cursor: pointer;
+  color: #201923;
   font: 470 16px/normal "Segoe UI", "Yu Gothic UI", sans-serif;
   letter-spacing: .02em; white-space: nowrap;
   clip-path: polygon(0 0, calc(100% - var(--slope)) 0, 100% 100%, 0 100%);
@@ -2326,19 +2280,21 @@ background:
 #sceneryWindowTabs #scenerySettingsTab {
   margin-left: calc(-1 * var(--slope)); padding-inline: 22px 21px;
 }
-#sceneryWindowTabs [aria-selected="true"] { background: var(--window-surface); }
+#sceneryWindowTabs [role="tab"] { cursor: pointer; background: #bcade2; }
+#sceneryWindowTabs [aria-selected="true"],
+#sceneryDetailCard .window-name { background: var(--window-surface); }
 #sceneryWindowTabs [role="tab"]:hover { filter: brightness(1.06); }
 @container (max-width: 345px) {
-  #sceneryWindowTabs::after { content: none; }
+  #sceneryDetailCard .window-headings::after { content: none; }
 }
 @container (max-width: 320px) {
-  #sceneryWindowTabs { --slope: 9px; right: 102px; }
-  #sceneryWindowTabs [role="tab"] { padding-inline: 5px 12px; }
+  #sceneryDetailCard .window-headings { --slope: 9px; right: 102px; }
+  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding-inline: 5px 12px; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 12px; }
 }
 @container (max-width: 255px) {
-  #sceneryWindowTabs { --slope: 6px; }
-  #sceneryWindowTabs [role="tab"] { padding-inline: 3px 8px; }
+  #sceneryDetailCard .window-headings { --slope: 6px; }
+  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding-inline: 3px 8px; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 8px 7px; }
 }
 #sceneryWindowTabs [role="tab"]:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
@@ -2357,7 +2313,6 @@ background:
   #sceneryDetailCard.scenery-window-frame .window-footer { border-radius: 0 0 10px 10px; }
   #sceneryWindowTabs #sceneryOverviewTab,
   #sceneryDetailCard.scenery-window-frame .window-name { border-radius: 10px 0 0 0; }
-  #sceneryDetailCard.scenery-window-frame .window-name::before { border-radius: 8px 0 0 0; }
 }
 #sceneryWindowSettings { color: #211c1c; }
 #sceneryWindowSettings fieldset { margin: 0; padding: 12px; border: 1px solid #aa94bf; }
@@ -2371,11 +2326,11 @@ background:
   font: inherit; cursor: pointer;
 }
 @media (orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
-  #sceneryDetailCard[data-window-mode="map"] .window-titlebar::before {
+  #sceneryDetailCard .window-titlebar::before {
     top: 3px; border-radius: 4px 4px 0 0;
   }
-  #sceneryWindowTabs { --slope: 8px; top: 3px; right: 78px; }
-  #sceneryWindowTabs [role="tab"] { padding: 0 10px 0 4px; font-size: 11px; border-radius: 4px 4px 0 0; }
+  #sceneryDetailCard .window-headings { --slope: 8px; top: 3px; right: 78px; }
+  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding: 0 10px 0 4px; font-size: 11px; border-radius: 4px 4px 0 0; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 10px; }
   #sceneryWindowSettings { padding: 8px 10px; font-size: 12px; }
 }
@@ -2408,10 +2363,12 @@ background:
     <div id="sceneryDetailCardShadow">
       <section id="sceneryDetailCard" class="scenery-window scenery-window-frame" aria-label="風景の詳細" aria-live="polite" hidden>
         <header class="window-titlebar">
-          <span id="sceneryDetailWindowName" class="window-name">メモ帳</span>
-          <div id="sceneryWindowTabs" role="tablist" aria-label="ウィンドウの内容" hidden>
-            <button id="sceneryOverviewTab" type="button" role="tab" aria-selected="true" aria-controls="sceneryMapOverview" data-scenery-tab="overview">どこかの風景</button>
-            <button id="scenerySettingsTab" type="button" role="tab" aria-selected="false" aria-controls="sceneryWindowSettings" tabindex="-1" data-scenery-tab="settings">設定</button>
+          <div class="window-headings">
+            <span id="sceneryDetailWindowName" class="window-name">メモ帳</span>
+            <div id="sceneryWindowTabs" role="tablist" aria-label="ウィンドウの内容" hidden>
+              <button id="sceneryOverviewTab" type="button" role="tab" aria-selected="true" aria-controls="sceneryMapOverview" data-scenery-tab="overview">どこかの風景</button>
+              <button id="scenerySettingsTab" type="button" role="tab" aria-selected="false" aria-controls="sceneryWindowSettings" tabindex="-1" data-scenery-tab="settings">設定</button>
+            </div>
           </div>
           <div class="window-controls" aria-label="ウィンドウ操作">
             <button id="sceneryDetailMinimizeButton" class="window-control is-minimize" type="button" aria-label="最小化"></button>
