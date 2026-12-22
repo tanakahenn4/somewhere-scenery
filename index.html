@@ -1836,31 +1836,43 @@ background:
   }
 }
 
-/* スマホでは操作バーの上でカードの下部を切り取り、上端全体で開閉する。 */
+/* スマホでもカードを原寸で描画し、下端からスライドさせる。 */
+#randomViewDock { display: contents; }
 #randomViewToggle { display: none; }
 @media (hover: none) and (pointer: coarse) {
+  #randomViewDock {
+    display: block;
+    position: absolute;
+    inset: 0 0 calc(var(--random-controls-height, 70px) + var(--map-credits-height, 14px));
+    z-index: 1001;
+    overflow: clip;
+    pointer-events: none;
+  }
   #randomViewCard {
     --random-card-visible-height: 100%;
-    --ticket-width: 173px;
+    --ticket-width: clamp(150px, 100vw - var(--side-navigation-width) - 128px, 173px);
     --ticket-peek: 25px;
+    --ticket-gap: 7px;
+    --ticket-progress: 0;
     position: absolute;
-    left: calc((100% - var(--side-navigation-width)) / 2);
-    bottom: calc(var(--random-controls-height, 70px) + 24px);
+    /* 縦持ちの狭い画面でもロゴと右端の地図操作を避ける。 */
+    left: max(74px + var(--ticket-width) / 2, (100% - var(--side-navigation-width)) / 2);
+    bottom: var(--ticket-gap);
     width: min(var(--ticket-width), calc(100vw - var(--side-navigation-width) - 16px));
     height: auto;
-    display: grid;
-    grid-template-rows: minmax(var(--ticket-peek), 0fr);
-    overflow: clip;
+    pointer-events: auto;
+    translate: 0 calc((1 - var(--ticket-progress)) * (100% - var(--ticket-peek) + var(--ticket-gap)));
     touch-action: pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
-    transition: grid-template-rows 180ms ease-out;
+    transition: translate 180ms ease-out;
     text-size-adjust: 100%;
     -webkit-text-size-adjust: 100%;
   }
   #randomViewCard:has(#randomViewToggle[aria-expanded="true"]) {
-    grid-template-rows: minmax(var(--ticket-peek), 1fr);
+    --ticket-progress: 1;
   }
+  #randomViewCard.is-sliding { transition: none; }
   /* 透明なボタンはカードの印刷面に重ね、独立した取っ手を設けない。 */
   #randomViewCard #randomViewToggle {
     display: block;
@@ -1971,7 +1983,8 @@ background:
     position: absolute;
     left: 4px;
     right: calc(var(--side-navigation-width) + 3px);
-    bottom: 1px;
+    bottom: calc(1px + var(--row-lift, 0px));
+    pointer-events: none;
     z-index: 1002;
     display: flex;
     align-items: center;
@@ -1981,6 +1994,7 @@ background:
     background: transparent;
   }
 
+  #controls input, #controls button, #searchResults { pointer-events: auto; }
   #controls input,
   #controls button {
     box-sizing: border-box;
@@ -1991,12 +2005,18 @@ background:
   }
 
   #addressInput {
-    flex: 0 0 183px;
+    /* 極端に狭い横画面では右下の地図ボタン用に余白を確保する。 */
+    flex: 0 0 clamp(80px, 100% - 284px, 183px);
     width: 183px !important;
     min-width: 0;
     height: 25px;
     padding: 6px;
     font-size: 9.5px;
+  }
+
+  #controls #getPosButton, #controls #streetViewCoverageButton {
+    padding-inline: 2px;
+    white-space: nowrap;
   }
 
   #getPosButton {
@@ -2025,7 +2045,7 @@ background:
 
   #compass-container {
     left: 6px;
-    bottom: 34px;
+    bottom: calc(34px + var(--row-lift, 0px));
     width: 34px;
     height: 34px;
   }
@@ -2100,13 +2120,14 @@ background:
   #sceneryDetailActions #sceneryDetailDeleteButton { flex: 0 0 44px; }
   #sceneryDetailActions #sceneryDetailRegisterButton { margin-left: auto; padding-inline: 8px; }
 
+  /* 横画面では更新ボタンの後ろを通して収納する。 */
+  #randomViewDock { bottom: var(--row-lift, 0px); }
   #randomViewCard {
-    /* 横幅が狭いときは右上のウィンドウを避ける。 */
     --map-width: calc(100vw - var(--side-navigation-width));
-    --ticket-space: calc(var(--map-width) - var(--landscape-window-width) - 12px);
+    --ticket-space: min(var(--controls-right, 100vw), var(--map-width) - var(--landscape-window-width) - 12px);
     --ticket-width: 156px;
     left: clamp(var(--ticket-width) / 2 + 8px, var(--ticket-space) - var(--ticket-width) / 2, var(--map-width) / 2);
-    bottom: calc(var(--random-controls-height, 30px) + 8px);
+    bottom: calc(var(--random-controls-height, 30px) + 1px + var(--ticket-gap));
   }
 
 }
@@ -2719,6 +2740,7 @@ background:
   </form>
 </div>
 
+<div id="randomViewDock">
 <div id="randomViewCard" role="group" aria-label="どこかの風景 ICカード">
   <button id="randomViewToggle" type="button" aria-label="ICカードを開く" aria-expanded="false" aria-controls="scenery-card-integrated"></button>
   <div id="scenery-card-integrated">
@@ -2740,6 +2762,7 @@ background:
       </div>
     </div>
   </div>
+</div>
 </div>
 
 <div id="controls">
@@ -3244,10 +3267,19 @@ function updateMapColorFilterMask() {
     "a[href*='maps.google.com']"
   ].join(","));
   const protectedRects = [];
+  let creditsHeight = 0;
+  let creditsLeft = mapRect.right;
+  let logoHeight = 0;
 
   officialElements.forEach(element => {
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    if (element.matches(".gm-style-cc") && rect.bottom >= mapRect.bottom - 4) {
+      creditsHeight = Math.max(creditsHeight, mapRect.bottom - rect.top);
+      creditsLeft = Math.min(creditsLeft, rect.left);
+    } else if (element.matches("a") && rect.left < mapRect.left + 20 && rect.bottom >= mapRect.bottom - 4) {
+      logoHeight = Math.max(logoHeight, mapRect.bottom - rect.top);
+    }
     const margin = 2;
     const left = Math.max(0, Math.floor(rect.left - mapRect.left - margin));
     const top = Math.max(0, Math.floor(rect.top - mapRect.top - margin));
@@ -3257,6 +3289,14 @@ function updateMapColorFilterMask() {
     protectedRects.push({ left, top, right, bottom });
   });
 
+  // 横持ちで操作列とクレジットが重なる場合だけ、カードと操作列を一緒に上げる。
+  if (randomViewTouchMedia.matches) {
+    const app = document.getElementById("app");
+    const rowRight = document.getElementById("loadDataButton").getBoundingClientRect().right;
+    const lift = rowRight > creditsLeft ? Math.max(creditsHeight, logoHeight) : 0;
+    app.style.setProperty("--row-lift", Math.ceil(lift) + "px");
+    app.style.setProperty("--map-credits-height", Math.ceil(creditsHeight) + "px");
+  }
   const outerPath = `M0 0H${width}V${height}H0Z`;
   const holePaths = protectedRects.map(rect =>
     `M${rect.left} ${rect.top}H${rect.right}V${rect.bottom}H${rect.left}Z`
@@ -3919,12 +3959,15 @@ function setupRandomViewCardAppearance() {
     container.replaceChildren(fragment);
   };
 
+  const dock = document.getElementById("randomViewDock");
   const controls = document.getElementById("controls");
+  const updateButton = document.getElementById("loadDataButton");
   const fitRandomViewCard = () => {
     if (randomViewTouchMedia.matches) {
-      // 縦向きの2段表示や回転にも追従し、表示中のカードを操作バーから離す。
       card.style.height = "";
-      card.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
+      dock.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
+      const right = updateButton.getBoundingClientRect().right - dock.getBoundingClientRect().left;
+      dock.style.setProperty("--controls-right", right + "px");
       return;
     }
     const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
@@ -3936,6 +3979,7 @@ function setupRandomViewCardAppearance() {
   const observer = new ResizeObserver(fitRandomViewCard);
   observer.observe(card);
   observer.observe(controls);
+  observer.observe(updateButton);
   randomViewTouchMedia.addEventListener("change", fitRandomViewCard);
   fitRandomViewCard();
 }
@@ -3964,7 +4008,7 @@ function setupRandomViewButton() {
   });
   randomViewTouchMedia.addEventListener("change", () => setOpen(false));
 
-  const SWIPE_DOWN_THRESHOLD = 18;
+  const SWIPE_THRESHOLD = 18;
   let isMoving = false;
   let touchStart = null;
   let swiped = false;
@@ -3990,26 +4034,47 @@ function setupRandomViewButton() {
     });
   });
 
-  // 履歴ボタンやバーコードからスワイプしても、移動を発火させない。
+  // 上端を指で引き上げ、開いたカードはどこからでも下に戻せる。
+  const finishSlide = () => {
+    touchStart = null;
+    card.classList.remove("is-sliding");
+    card.style.removeProperty("--ticket-progress");
+  };
   card.addEventListener("pointerdown", event => {
     if (!event.isPrimary) return;
     swiped = false;
     if (!randomViewTouchMedia.matches || event.pointerType === "mouse") return;
-    touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    const style = getComputedStyle(card);
+    const travel = card.offsetHeight - parseFloat(style.getPropertyValue("--ticket-peek"))
+      + parseFloat(style.getPropertyValue("--ticket-gap"));
+    touchStart = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      travel, progress: isOpen() ? 1 : 0
+    };
     event.target.setPointerCapture?.(event.pointerId);
+  });
+
+  card.addEventListener("pointermove", event => {
+    if (event.pointerId !== touchStart?.id) return;
+    const dy = event.clientY - touchStart.y;
+    if (!swiped && (Math.abs(dy) < 7 || Math.abs(dy) <= Math.abs(event.clientX - touchStart.x))) return;
+    swiped = true;
+    card.classList.add("is-sliding");
+    const progress = touchStart.progress - dy / touchStart.travel;
+    card.style.setProperty("--ticket-progress", Math.max(0, Math.min(1, progress)));
   });
 
   card.addEventListener("pointerup", event => {
     if (event.pointerId !== touchStart?.id) return;
     const dx = event.clientX - touchStart.x;
     const dy = event.clientY - touchStart.y;
-    touchStart = null;
-    swiped = Math.hypot(dx, dy) >= SWIPE_DOWN_THRESHOLD;
-    if (dy >= SWIPE_DOWN_THRESHOLD && dy > Math.abs(dx)) setOpen(false);
+    swiped = swiped || Math.hypot(dx, dy) >= SWIPE_THRESHOLD;
+    if (Math.abs(dy) >= SWIPE_THRESHOLD && Math.abs(dy) > Math.abs(dx)) setOpen(dy < 0);
+    finishSlide();
   });
 
   card.addEventListener("pointercancel", event => {
-    if (event.pointerId === touchStart?.id) touchStart = null;
+    if (event.pointerId === touchStart?.id) finishSlide();
   });
 
   card.addEventListener("click", event => {
