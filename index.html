@@ -825,12 +825,12 @@ background:
     min-height: 0;
   }
 
-  #sceneryDetailCard[data-detail-state="registered"] .window-content {
+  #sceneryDetailCard[data-detail-state="registered"] .scenery-detail-content {
     cursor: pointer;
     transition: background-color 0.16s ease;
   }
 
-  #sceneryDetailCard[data-detail-state="registered"] .window-content:hover {
+  #sceneryDetailCard[data-detail-state="registered"] .scenery-detail-content:hover {
     background-color: #eef0f3;
   }
 
@@ -2249,14 +2249,12 @@ background:
 }
 </style>
 <style id="sceneryWindowTabsTheme">
-#sceneryDetailCard[data-window-mode="map"] .window-name { display: none; }
-/* 地図のタブとストリートビューの見出しを、同じ帯の中に表示する。 */
+/* 地図とストリートビューで共通のタブを使う。 */
 #sceneryDetailCard .window-titlebar::before {
   content: ""; position: absolute; inset: 5px 0 0 -1px; z-index: -1;
   background: #5039a6; border-radius: 8px 8px 0 0; pointer-events: none;
 }
-#sceneryWindowTabs:not([hidden]) { display: flex; }
-#sceneryDetailCard .window-name { display: flex; align-items: center; }
+#sceneryWindowTabs { display: flex; }
 #sceneryDetailCard .window-headings {
   --slope: 15px;
   position: absolute; left: 0; top: 7px; bottom: 0; right: 110px;
@@ -2268,7 +2266,7 @@ background:
   font: 14px "Segoe UI Symbol", sans-serif; letter-spacing: 3px;
   white-space: nowrap; pointer-events: none;
 }
-#sceneryDetailCard .window-headings :is([role="tab"], .window-name) {
+#sceneryDetailCard .window-headings [role="tab"] {
   position: relative; flex: none; margin: 0; padding: 0 23px 0 12px;
   border: 0; border-radius: 8px 8px 0 0; text-align: left;
   color: #201923;
@@ -2281,20 +2279,19 @@ background:
   margin-left: calc(-1 * var(--slope)); padding-inline: 22px 21px;
 }
 #sceneryWindowTabs [role="tab"] { cursor: pointer; background: #bcade2; }
-#sceneryWindowTabs [aria-selected="true"],
-#sceneryDetailCard .window-name { background: var(--window-surface); }
+#sceneryWindowTabs [aria-selected="true"] { background: var(--window-surface); }
 #sceneryWindowTabs [role="tab"]:hover { filter: brightness(1.06); }
 @container (max-width: 345px) {
   #sceneryDetailCard .window-headings::after { content: none; }
 }
 @container (max-width: 320px) {
   #sceneryDetailCard .window-headings { --slope: 9px; right: 102px; }
-  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding-inline: 5px 12px; }
+  #sceneryDetailCard .window-headings [role="tab"] { padding-inline: 5px 12px; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 12px; }
 }
 @container (max-width: 255px) {
   #sceneryDetailCard .window-headings { --slope: 6px; }
-  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding-inline: 3px 8px; }
+  #sceneryDetailCard .window-headings [role="tab"] { padding-inline: 3px 8px; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 8px 7px; }
 }
 #sceneryWindowTabs [role="tab"]:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
@@ -2311,10 +2308,14 @@ background:
     border-radius: 6px 6px 0 0;
   }
   #sceneryDetailCard.scenery-window-frame .window-footer { border-radius: 0 0 10px 10px; }
-  #sceneryWindowTabs #sceneryOverviewTab,
-  #sceneryDetailCard.scenery-window-frame .window-name { border-radius: 10px 0 0 0; }
+  #sceneryWindowTabs #sceneryOverviewTab { border-radius: 10px 0 0 0; }
 }
 #sceneryWindowSettings { color: #211c1c; }
+/* メモ帳と同じ高さ制限の中で、横向きでも設定の末尾まで操作可能にする。 */
+#sceneryDetailCard[data-window-mode="detail"] #sceneryWindowSettings {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--window-accent) var(--window-surface);
+}
 #sceneryWindowSettings fieldset { margin: 0; padding: 12px; border: 1px solid #aa94bf; }
 #sceneryWindowSettings > fieldset + fieldset { margin-top: 10px; }
 #sceneryWindowSettings legend { padding: 0 4px; font-size: 16px; }
@@ -2330,7 +2331,7 @@ background:
     top: 3px; border-radius: 4px 4px 0 0;
   }
   #sceneryDetailCard .window-headings { --slope: 8px; top: 3px; right: 78px; }
-  #sceneryDetailCard .window-headings :is([role="tab"], .window-name) { padding: 0 10px 0 4px; font-size: 11px; border-radius: 4px 4px 0 0; }
+  #sceneryDetailCard .window-headings [role="tab"] { padding: 0 10px 0 4px; font-size: 11px; border-radius: 4px 4px 0 0; }
   #sceneryWindowTabs #scenerySettingsTab { padding-inline: 10px; }
   #sceneryWindowSettings { padding: 8px 10px; font-size: 12px; }
 }
@@ -2364,8 +2365,7 @@ background:
       <section id="sceneryDetailCard" class="scenery-window scenery-window-frame" aria-label="風景の詳細" aria-live="polite" hidden>
         <header class="window-titlebar">
           <div class="window-headings">
-            <span id="sceneryDetailWindowName" class="window-name">メモ帳</span>
-            <div id="sceneryWindowTabs" role="tablist" aria-label="ウィンドウの内容" hidden>
+            <div id="sceneryWindowTabs" role="tablist" aria-label="ウィンドウの内容">
               <button id="sceneryOverviewTab" type="button" role="tab" aria-selected="true" aria-controls="sceneryMapOverview" data-scenery-tab="overview">どこかの風景</button>
               <button id="scenerySettingsTab" type="button" role="tab" aria-selected="false" aria-controls="sceneryWindowSettings" tabindex="-1" data-scenery-tab="settings">設定</button>
             </div>
@@ -2403,7 +2403,7 @@ background:
           </fieldset>
           <button type="button" data-fullscreen-toggle title="全画面表示" aria-label="全画面表示">全画面表示</button>
         </div>
-        <div class="window-content scenery-detail-content">
+        <div id="sceneryMemoPanel" class="window-content scenery-detail-content" role="tabpanel" aria-labelledby="sceneryOverviewTab" hidden>
           <header class="post-header">
             <h2 id="sceneryDetailTitle" class="post-title"></h2>
           </header>
@@ -2411,7 +2411,7 @@ background:
             <p id="sceneryDetailMemo" class="post-memo" hidden></p>
           </section>
         </div>
-        <footer class="window-footer scenery-detail-footer">
+        <footer class="window-footer scenery-detail-footer" hidden>
           <time id="sceneryDetailDate" class="post-date" hidden></time>
           <div id="sceneryDetailActions" aria-label="投稿の操作"></div>
         </footer>
@@ -2664,7 +2664,7 @@ let activeSceneryDetailData = null;
 let activeSceneryDetailMarker = null;
 let sceneryDetailCollapsedByUser = false;
 let sceneryDetailWindowPano = null;
-let sceneryWindowTab = "overview";
+const sceneryWindowTabByMode = { map: "overview", detail: "overview" };
 let pendingPanoramaViewListener = null;
 let pendingPanoramaViewTimer = null;
 let cancelPendingPanoramaView = null;
@@ -3175,27 +3175,36 @@ function getCreatedAtMillis(createdAt) {
 }
 
 function setSceneryWindowContentMode(mode) {
+  const card = document.getElementById("sceneryDetailCard");
   const isMapMode = mode === "map";
-  document.getElementById("sceneryDetailCard").dataset.windowMode = mode;
-  document.getElementById("sceneryWindowTabs").hidden = !isMapMode;
-  document.getElementById("sceneryDetailWindowName").textContent =
-    isMapMode ? "どこかの風景" : "メモ帳";
-  document.getElementById("sceneryMapOverview").hidden = !isMapMode || sceneryWindowTab !== "overview";
-  document.getElementById("sceneryWindowSettings").hidden = !isMapMode || sceneryWindowTab !== "settings";
-  document.querySelector("#sceneryDetailCard .scenery-detail-content").hidden = isMapMode;
-  document.querySelector("#sceneryDetailCard .scenery-detail-footer").hidden = isMapMode;
+  if (card.dataset.windowMode !== mode) {
+    // 入場時だけメモ帳を開く。ストリートビュー内の移動では選択を保つ。
+    if (!isMapMode) sceneryWindowTabByMode.detail = "overview";
+    card.dataset.windowMode = mode;
+    const firstTab = document.getElementById("sceneryOverviewTab");
+    firstTab.textContent = isMapMode ? "どこかの風景" : "メモ帳";
+    firstTab.setAttribute("aria-controls", isMapMode ? "sceneryMapOverview" : "sceneryMemoPanel");
+  }
+
+  const activeTab = sceneryWindowTabByMode[mode];
+  const settingsOpen = activeTab === "settings";
+  card.querySelectorAll("[data-scenery-tab]").forEach(tab => {
+    const selected = tab.dataset.sceneryTab === activeTab;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  document.getElementById("sceneryWindowSettings").hidden = !settingsOpen;
+  document.getElementById("sceneryMapOverview").hidden = !isMapMode || settingsOpen;
+  document.getElementById("sceneryMemoPanel").hidden = isMapMode || settingsOpen;
+  card.querySelector(".scenery-detail-footer").hidden = isMapMode || settingsOpen;
 }
 
 function setupSceneryWindowTabs() {
   const tabs = [...document.querySelectorAll("[data-scenery-tab]")];
   const selectTab = tab => {
-    sceneryWindowTab = tab.dataset.sceneryTab;
-    tabs.forEach(item => {
-      const selected = item === tab;
-      item.setAttribute("aria-selected", String(selected));
-      item.tabIndex = selected ? 0 : -1;
-    });
-    setSceneryWindowContentMode(document.getElementById("sceneryDetailCard").dataset.windowMode || "map");
+    const mode = document.getElementById("sceneryDetailCard").dataset.windowMode;
+    sceneryWindowTabByMode[mode] = tab.dataset.sceneryTab;
+    setSceneryWindowContentMode(mode);
   };
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", event => {
