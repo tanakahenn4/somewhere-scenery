@@ -4128,13 +4128,7 @@ function setupRandomViewButton() {
         Math.floor(Math.random() * selectableCandidates.length)
       ];
 
-      showPanorama(selected.view, selected.marker.jsonData, selected.marker, {
-        onSuccess: () => {
-          if (!isOpen()) return;
-          setOpen(false);
-          if (keyboardInteraction) toggle.focus({ preventScroll: true });
-        }
-      });
+      showPanorama(selected.view, selected.marker.jsonData, selected.marker);
     }, 190);
   });
 }
