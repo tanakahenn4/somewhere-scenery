@@ -2103,7 +2103,7 @@ background:
 
   #addressInput {
     /* 極端に狭い横画面では右下の地図ボタン用に余白を確保する。 */
-    flex: 0 0 clamp(80px, 100% - 284px, 183px);
+    flex: 0 0 clamp(80px, 100% - 188px, 183px);
     width: 183px !important;
     min-width: 0;
     height: 25px;
@@ -2111,17 +2111,9 @@ background:
     font-size: 9.5px;
   }
 
-  #controls #getPosButton, #controls #streetViewCoverageButton {
+  #controls #streetViewCoverageButton {
     padding-inline: 2px;
     white-space: nowrap;
-  }
-
-  #getPosButton {
-    flex: 0 0 93px;
-    width: 93px;
-    height: 25px;
-    padding: 4px 10px;
-    font-size: 9.5px;
   }
 
   #streetViewCoverageButton {
@@ -2570,6 +2562,19 @@ background:
 /* スマホ縦持ち：本文と操作列を詰め、地図の表示領域を確保する。 */
 @media (orientation: portrait) and (max-width: 700px) and (hover: none) and (pointer: coarse) {
   #app { --side-navigation-width: 25px; --top-bar-height: 24px; }
+
+  /* 検索候補の行はそのまま、下部の常設操作だけを一列にする。 */
+  #controls { flex-wrap: nowrap; gap: 3px; padding: 2px; }
+  #controls > input, #controls > button {
+    height: 25px;
+    padding: 2px 6px;
+    font-size: 11px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  #addressInput { flex: 1 1 0; }
+  #streetViewCoverageButton, #loadDataButton { min-width: 56px; }
+
   #siteTitle { font-size: clamp(8.4px, 2.7vw, 10.8px); letter-spacing: 1.2px; }
   #siteTitle .site-subtitle { display: none; }
   #sidePanelToggleButton { padding: 12px 0 0; gap: 4px; }
@@ -2977,7 +2982,6 @@ background:
   <!-- 住所入力系を下に -->
   <input id="addressInput" type="text" placeholder="住所または pano ID を入力" style="width:40%">
   <div id="searchResults" aria-label="検索候補"></div>
-  <button id="getPosButton">現在位置登録</button>
   <button id="streetViewCoverageButton" type="button" title="Street View対応範囲を表示" aria-label="Street View対応範囲を表示" aria-pressed="false">SV OFF</button>
 
   <button id="loadDataButton">更新</button>
@@ -3267,7 +3271,6 @@ function initMap() {
     updateMarkerTitleLabels();
   });
 
-  document.getElementById("getPosButton").addEventListener("click", openCurrentPanoramaRegistration);
 
   const addressInput = document.getElementById("addressInput");
   addressInput.addEventListener("keydown", event => {
