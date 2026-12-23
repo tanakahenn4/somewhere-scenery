@@ -1747,10 +1747,55 @@ background:
     gap: 4px;
 }
 
-#searchResults .search-result-button {
+#addressField {
+    position: relative;
+    width: 40%;
+    min-width: 0;
+}
+
+#controls #addressInput {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding-right: 34px;
+}
+
+#controls #addressSubmit {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-left: 1px solid #ffffff40;
+    color: white;
+    cursor: pointer;
+}
+
+#controls #addressInput:placeholder-shown + #addressSubmit { color: #aaa; }
+
+#controls #searchResults .search-result-button {
+    flex: none;
+    box-sizing: border-box;
+    height: auto;
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
     width: 100%;
     margin: 0;
     text-align: left;
+}
+
+@media (pointer: coarse) {
+    #controls #searchResults .search-result-button { font-size: 12px; }
 }
 
 #compass-container {
@@ -1823,7 +1868,7 @@ background:
     box-sizing: border-box;
   }
 
-  #addressInput {
+  #addressField {
     flex: 1 1 180px;
     min-width: 0;
     width: auto !important;
@@ -2036,7 +2081,7 @@ background:
     flex: 0 0 auto;
   }
 
-  #addressInput {
+  #addressField {
     flex-basis: calc(100% - 120px);
   }
 }
@@ -2099,11 +2144,13 @@ background:
     border-radius: 0;
   }
 
-  #addressInput {
+  #addressField {
     /* 極端に狭い横画面では右下の地図ボタン用に余白を確保する。 */
     flex: 0 0 clamp(80px, 100% - 260px, 183px);
     width: 183px !important;
     min-width: 0;
+  }
+  #addressInput {
     height: 25px;
     padding: 6px;
     font-size: 9.5px;
@@ -2563,14 +2610,14 @@ background:
 
   /* 検索候補の行はそのまま、下部の常設操作だけを一列にする。 */
   #controls { flex-wrap: nowrap; gap: 3px; padding: 2px; }
-  #controls > input, #controls > button {
+  #controls input, #controls > button {
     height: 25px;
     padding: 2px 6px;
     font-size: 11px;
     margin: 0;
     white-space: nowrap;
   }
-  #addressInput { flex: 1 1 0; }
+  #addressField { flex: 1 1 0; }
   #streetViewCoverageButton, #loadDataButton { min-width: 56px; }
 
   #siteTitle { font-size: clamp(8.4px, 2.7vw, 10.8px); letter-spacing: 1.2px; }
@@ -2978,7 +3025,14 @@ background:
   <button id="searchJsonButton">JSONから再現</button>
   <!-- <br><br> -->
   <!-- 住所入力系を下に -->
-  <input id="addressInput" type="text" placeholder="住所または pano ID を入力" style="width:40%">
+  <span id="addressField">
+    <input id="addressInput" type="text" enterkeyhint="go" placeholder="住所または pano ID を入力">
+    <button id="addressSubmit" type="button" aria-label="住所または pano ID を検索">
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10h14m-6-6 6 6-6 6"/>
+      </svg>
+    </button>
+  </span>
   <div id="searchResults" aria-label="検索候補"></div>
   <button id="streetViewCoverageButton" type="button" aria-label="ストリートビューの対応範囲" aria-pressed="false">ストリートビュー</button>
 
@@ -3271,6 +3325,10 @@ function initMap() {
 
 
   const addressInput = document.getElementById("addressInput");
+  document.getElementById("addressSubmit").addEventListener("click", () => {
+    if (!addressInput.value.trim()) return addressInput.focus();
+    searchAddressOrPano();
+  });
   addressInput.addEventListener("keydown", event => {
     if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
