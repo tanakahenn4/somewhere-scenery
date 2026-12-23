@@ -2569,7 +2569,9 @@ background:
 }
 /* スマホ縦持ち：本文と操作列を詰め、地図の表示領域を確保する。 */
 @media (orientation: portrait) and (max-width: 700px) and (hover: none) and (pointer: coarse) {
-  #app { --side-navigation-width: 25px; }
+  #app { --side-navigation-width: 25px; --top-bar-height: 24px; }
+  #siteTitle { font-size: clamp(8.4px, 2.7vw, 10.8px); letter-spacing: 1.2px; }
+  #siteTitle .site-subtitle { display: none; }
   #sidePanelToggleButton { padding: 12px 0 0; gap: 4px; }
   #sidePanelToggleIcon { font-size: 18px; }
   #sidePanelToggleLabel { font-size: 7.5px; letter-spacing: -0.02em; }
@@ -2685,7 +2687,7 @@ background:
 
 <div id="app">
 <header id="topBar">
-  <div id="siteTitle">どこかの風景共有サイト / 全国猫地図図鑑</div>
+  <div id="siteTitle">どこかの風景共有サイト<span class="site-subtitle"> / 全国猫地図図鑑</span></div>
 </header>
 <div id="mapContainer">
   <div id="map"></div>
