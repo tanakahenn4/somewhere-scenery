@@ -3673,6 +3673,42 @@ function openSharedScenery() {
   showPanorama(view, marker?.jsonData, marker);
 }
 
+function buildSceneryPost(data, url) {
+  const line = "✧　·　✦　·　✧";
+  const clean = value => typeof value === "string"
+    ? value.normalize("NFC").trim().replace(/\s+/gu, " ") : "";
+  const segmenter = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("ja", { granularity: "grapheme" }) : null;
+  const split = text => segmenter
+    ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+  const title = split(clean(data?.title));
+  const memo = split(clean(data?.memo));
+  const render = (name, quote, link) => [
+    line, "どこかの風景を見つけました。",
+    ...(name ? ["「" + name + "」"] : []),
+    ...(quote ? ["登録メモより", "〝" + quote + "〟"] : []),
+    "▷ この場所へ移動する", link, line,
+    "#どこかの風景共有サイト", "#どこかの風景"
+  ].join("\n");
+
+  // Reserve 30 weighted units for comments and 23 for the shared URL.
+  // Count complex emoji conservatively and avoid splitting graphemes.
+  const weight = text => Array.from(text, c => c.codePointAt(0) <= 0x10ff ? 1 : 2)
+    .reduce((sum, n) => sum + n, 0);
+  const fits = (name, quote) => weight(render(name, quote, "")) + 23 <= 250;
+  function shorten(parts, limit, accept) {
+    for (let n = Math.min(parts.length, limit); n > 0; n--) {
+      const value = n === parts.length ? parts.join("")
+        : n > 1 ? parts.slice(0, n - 1).join("").trimEnd() + "…" : "";
+      if (value && accept(value)) return value;
+    }
+    return "";
+  }
+  const name = shorten(title, 80, text => fits(text, memo.length ? "あ".repeat(8) : ""));
+  const quote = shorten(memo, 35, text => fits(name, text));
+  return render(name, quote, url);
+}
+
 function composeSceneryPost() {
   const pano = panorama.getPano();
   if (!pano || !panorama.getVisible()) {
@@ -3688,13 +3724,8 @@ function composeSceneryPost() {
   for (const [key, value] of Object.entries({ heading, pitch, zoom: panorama.getZoom() })) {
     if (Number.isFinite(value)) link.searchParams.set(key, String(+value.toFixed(2)));
   }
-  const title = marker?.jsonData?.title;
-  const name = typeof title === "string" ? title.trim().replace(/\s+/g, " ") : "";
-  const chars = Array.from(name);
-  const label = chars.length > 80 ? chars.slice(0, 79).join("") + "…" : name;
   const intent = new URL("https://twitter.com/intent/tweet");
-  intent.searchParams.set("text", (label ? "「" + label + "」\n" : "") + "どこかの風景共有サイト");
-  intent.searchParams.set("url", link.href);
+  intent.searchParams.set("text", buildSceneryPost(marker?.jsonData, link.href));
   window.open(intent.href, "_blank", "noopener,noreferrer");
 }
 
