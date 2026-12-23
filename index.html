@@ -1025,8 +1025,7 @@ background:
     justify-content: center;
     align-items: center;
     gap: 0.25em;
-    cursor: default;
-    opacity: 0.72;
+    cursor: pointer;
   }
   #sceneryDetailActions button {
     white-space: nowrap;
@@ -3256,7 +3255,7 @@ function initMap() {
   panorama.setVisible(false);
 
   setupSceneryLikeState();
-  loadSavedMarkers();
+  loadSavedMarkers().then(openSharedScenery);
   setupFullscreenButton();
   setupStreetViewCoverageButton();
   setupLayerMenu();
@@ -3656,13 +3655,55 @@ function showMapOverviewWindow() {
 }
 
 // 投稿機能の実装までは表示のみ。
+function openSharedScenery() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get("scenery");
+  const marker = id ? markers.find(item => item.firestoreId === id) : null;
+  const pano = id ? marker?.jsonData?.pano : params.get("pano");
+  if (!id && !pano) return;
+  if (!pano || pano.length > 256 || /\s/.test(pano)) {
+    showMapToast("共有された風景が見つかりませんでした");
+    return;
+  }
+  const view = getSavedPanoramaView(marker?.jsonData || { pano });
+  for (const [key, min, max] of [["heading", 0, 360], ["pitch", -90, 90], ["zoom", 0, 5]]) {
+    const value = Number(params.get(key));
+    if (params.has(key) && value >= min && value <= max) view[key] = value;
+  }
+  showPanorama(view, marker?.jsonData, marker);
+}
+
+function composeSceneryPost() {
+  const pano = panorama.getPano();
+  if (!pano || !panorama.getVisible()) {
+    showMapToast("風景の読み込み後にもう一度お試しください");
+    return;
+  }
+  const marker = activeSceneryDetailMarker?.jsonData?.pano === pano
+    ? activeSceneryDetailMarker : findRegisteredSceneryMarker(pano);
+  const link = new URL(location.pathname, location.origin);
+  if (marker?.firestoreId) link.searchParams.set("scenery", marker.firestoreId);
+  else link.searchParams.set("pano", pano);
+  const { heading, pitch } = panorama.getPov();
+  for (const [key, value] of Object.entries({ heading, pitch, zoom: panorama.getZoom() })) {
+    if (Number.isFinite(value)) link.searchParams.set(key, String(+value.toFixed(2)));
+  }
+  const title = marker?.jsonData?.title;
+  const name = typeof title === "string" ? title.trim().replace(/\s+/g, " ") : "";
+  const chars = Array.from(name);
+  const label = chars.length > 80 ? chars.slice(0, 79).join("") + "…" : name;
+  const intent = new URL("https://twitter.com/intent/tweet");
+  intent.searchParams.set("text", (label ? "「" + label + "」\n" : "") + "どこかの風景共有サイト");
+  intent.searchParams.set("url", link.href);
+  window.open(intent.href, "_blank", "noopener,noreferrer");
+}
+
 function createSceneryPostButton() {
   const button = document.createElement("button");
   button.id = "sceneryDetailPostButton";
   button.type = "button";
-  button.disabled = true;
-  button.title = "Xへの投稿は準備中です";
-  button.setAttribute("aria-label", "Xにポスト（準備中）");
+  button.setAttribute("aria-label", "この風景をXにポスト（投稿画面を開く）");
+  button.addEventListener("click", composeSceneryPost);
   button.innerHTML = '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 2h6.3L14 9.6 20.5 2H23l-8 9.1L23 22h-6.3l-6-8-7 8H1.2l8.4-9.5ZM5.3 3.6l12.2 16.8h2.2L7.5 3.6Z"/></svg>ポスト';
   return button;
 }
