@@ -2567,6 +2567,81 @@ background:
   #sceneryWindowSettings fieldset:first-child label { display: inline-flex; margin-right: 10px; }
   #sceneryWindowSettings button { min-height: 25px; margin-top: 5px; padding: 2px 8px; }
 }
+/* スマホ縦持ち：本文と操作列を詰め、地図の表示領域を確保する。 */
+@media (orientation: portrait) and (max-width: 700px) and (hover: none) and (pointer: coarse) {
+  #app { --side-navigation-width: 25px; }
+  #sidePanelToggleButton { padding: 12px 0 0; gap: 4px; }
+  #sidePanelToggleIcon { font-size: 18px; }
+  #sidePanelToggleLabel { font-size: 7.5px; letter-spacing: -0.02em; }
+
+  #sceneryDetailCardViewport {
+    --detail-window-width: min(500px, 100vw - 66px);
+    --detail-content-padding-x: 10px;
+    --detail-content-padding-top: 7px;
+    --detail-content-padding-bottom: 9px;
+    --detail-title-memo-gap: 5px;
+    --detail-memo-line-height: 19px;
+    --detail-window-max-height: 48dvh;
+    --detail-footer-min-height: 0px;
+    --detail-footer-padding-x: 10px;
+  }
+  #sceneryDetailTitle.post-title { font-size: 16px; }
+  #sceneryDetailMemo.post-memo { font-size: 13px; }
+  #sceneryDetailCard .scenery-detail-footer {
+    gap: 4px; padding: 5px var(--detail-footer-padding-x) 7px;
+  }
+  #sceneryDetailDate.post-date { flex: 1 0 100%; font-size: 11px; }
+  #sceneryDetailActions { width: 100%; gap: 6px; }
+  #sceneryDetailActions button {
+    min-height: 26px; min-width: 42px; padding: 3px 5px;
+    font-size: 12px; line-height: 1.25;
+  }
+  #sceneryDetailLikeButton, #sceneryDetailPostButton,
+  #sceneryDetailActions .memo-management, #sceneryDetailActions .memo-management button {
+    flex: 1 0 auto;
+  }
+  #sceneryDetailCard[data-detail-state="empty"] #sceneryDetailActions button {
+    flex: 0 0 auto; padding-inline: 9px;
+  }
+
+  #sceneryDetailCard.scenery-window-frame .map-overview-content { padding: 7px 10px 8px; }
+  #sceneryDetailCard.scenery-window-frame .map-overview-count {
+    height: auto; margin: 0 0 6px; padding: 0; border: 0;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-count-label { margin: 0; font-size: 14px; }
+  #sceneryDetailCard.scenery-window-frame #registeredSceneryCount {
+    height: 26px; padding: 0 8px; font-size: 18px;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-filters {
+    display: grid; grid-template-columns: 38% 62%; align-items: center;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-filters h2 {
+    margin: 0 0 5px; font-size: 13px; letter-spacing: 0;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-actions {
+    gap: 5px; margin: 0 0 5px; flex-wrap: nowrap;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-actions button {
+    flex: 1 0 auto; font-size: 11px; min-height: 26px; padding: 3px;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-filters label {
+    display: flex; align-items: center; margin: 0; padding: 2px 0 2px 24px;
+    min-height: 28px; border: 0; font-size: 13px; line-height: 1.3;
+  }
+  #sceneryDetailCard.scenery-window-frame .map-overview-filters label:has([value="strange_funny"]) {
+    grid-column: 1 / -1;
+  }
+  #sceneryDetailCard.scenery-window-frame #sceneryWindowSettings {
+    padding: 8px 10px; font-size: 13px; line-height: 1.4;
+    max-height: 42dvh; overflow-y: auto;
+  }
+  #sceneryWindowSettings fieldset { padding: 3px 7px 5px; min-width: 0; }
+  #sceneryWindowSettings legend { font-size: 13px; }
+  #sceneryWindowSettings fieldset + fieldset { margin-top: 5px; }
+  #sceneryWindowSettings label { padding: 3px 0; min-height: 26px; }
+  #sceneryWindowSettings fieldset:first-child label { display: inline-flex; margin-right: 10px; }
+  #sceneryWindowSettings button { margin-top: 6px; padding: 3px 8px; min-height: 26px; }
+}
 </style>
 </head>
 
