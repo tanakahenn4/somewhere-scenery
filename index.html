@@ -2199,6 +2199,17 @@ background:
     line-height: 1.2;
   }
 
+  /* 登録済みの3ボタンだけ見た目を縮め、タップ領域は上下に確保する。 */
+  #sceneryDetailActions :is(#sceneryDetailLikeButton, #sceneryDetailEditButton, #sceneryDetailDeleteButton) {
+    position: relative;
+    min-height: 20px;
+  }
+  #sceneryDetailActions :is(#sceneryDetailLikeButton, #sceneryDetailEditButton, #sceneryDetailDeleteButton)::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0 -4px;
+  }
+
   #sceneryDetailActions #sceneryDetailLikeButton { flex: 1 1 auto; }
   #sceneryDetailActions #sceneryDetailEditButton,
   #sceneryDetailActions #sceneryDetailDeleteButton { flex: 0 0 44px; }
@@ -4083,6 +4094,34 @@ function setupRandomViewButton() {
   });
   randomViewTouchMedia.addEventListener("change", () => setOpen(randomViewTouchMedia.matches));
 
+  // 地図やメモの操作、保存した視点の自動復元では閉じない。
+  // タッチ直後に届くズームや短いフリックの視点変更も拾う。
+  let cameraTouchPano = null;
+  let cameraTouchUntil = 0;
+  const touchOptions = { capture: true, passive: true };
+  const mapSurface = map.getDiv();
+  mapSurface.addEventListener("touchstart", () => {
+    if (!randomViewTouchMedia.matches || !isOpen() || !panorama.getVisible()) return;
+    cameraTouchPano = panorama.getPano();
+    cameraTouchUntil = Infinity;
+  }, touchOptions);
+  mapSurface.addEventListener("touchend", event => {
+    if (!event.touches.length) cameraTouchUntil = performance.now() + 350;
+  }, touchOptions);
+  mapSurface.addEventListener("touchcancel", () => {
+    cameraTouchPano = null;
+  }, touchOptions);
+
+  const foldOnCameraChange = () => {
+    if (!cameraTouchPano || performance.now() > cameraTouchUntil ||
+        !panorama.getVisible() || panorama.getPano() !== cameraTouchPano ||
+        cancelPendingPanoramaView || isCommittingPanoramaView) return;
+    cameraTouchPano = null;
+    setOpen(false);
+  };
+  panorama.addListener("pov_changed", foldOnCameraChange);
+  panorama.addListener("zoom_changed", foldOnCameraChange);
+
   const SWIPE_THRESHOLD = 18;
   let isMoving = false;
   let touchStart = null;
@@ -4159,6 +4198,7 @@ function setupRandomViewButton() {
 
   document.addEventListener("pointerdown", event => {
     keyboardInteraction = false;
+    if (!mapSurface.contains(event.target)) cameraTouchPano = null;
     card.classList.remove("is-keyboard-focused");
   }, true);
 
