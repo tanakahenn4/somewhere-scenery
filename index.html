@@ -166,12 +166,10 @@
     cursor: pointer;
   }
 
-  #streetViewCoverageButton:hover {
-    background: rgba(0,0,0,0.75);
-  }
-
-  #streetViewCoverageButton[aria-pressed="true"] {
-    background: #1a73e8;
+  #controls #streetViewCoverageButton { background: #333; }
+  #controls #streetViewCoverageButton[aria-pressed="true"] {
+    background: #00baff;
+    color: #082040;
   }
 
   #randomViewCard {
@@ -2103,7 +2101,7 @@ background:
 
   #addressInput {
     /* 極端に狭い横画面では右下の地図ボタン用に余白を確保する。 */
-    flex: 0 0 clamp(80px, 100% - 188px, 183px);
+    flex: 0 0 clamp(80px, 100% - 260px, 183px);
     width: 183px !important;
     min-width: 0;
     height: 25px;
@@ -2117,8 +2115,8 @@ background:
   }
 
   #streetViewCoverageButton {
-    flex: 0 0 54px;
-    width: 54px;
+    flex: 0 0 auto;
+    min-width: 92px;
     height: 25px;
     padding: 6px 10px;
     font-size: 9.5px;
@@ -2847,7 +2845,7 @@ background:
           <ul class="sidePanelAboutList">
             <li>どこかの風景共有サイトとは</li>
             <li>景色の登録方法</li>
-            <li>SV ON/OFFとは？</li>
+            <li>ストリートビューの対応範囲について</li>
             <li>マーカーの種類について</li>
             <li>削除依頼</li>
             <li>利用上の注意</li>
@@ -2982,7 +2980,7 @@ background:
   <!-- 住所入力系を下に -->
   <input id="addressInput" type="text" placeholder="住所または pano ID を入力" style="width:40%">
   <div id="searchResults" aria-label="検索候補"></div>
-  <button id="streetViewCoverageButton" type="button" title="Street View対応範囲を表示" aria-label="Street View対応範囲を表示" aria-pressed="false">SV OFF</button>
+  <button id="streetViewCoverageButton" type="button" aria-label="ストリートビューの対応範囲" aria-pressed="false">ストリートビュー</button>
 
   <button id="loadDataButton">更新</button>
 </div>
@@ -5109,12 +5107,7 @@ function setupStreetViewCoverageButton() {
     const isVisible = coverageLayer.getMap() === map;
     coverageLayer.setMap(isVisible ? null : map);
     map.setOptions({ draggableCursor: isVisible ? null : "pointer" });
-    button.textContent = isVisible ? "SV OFF" : "SV ON";
     button.setAttribute("aria-pressed", String(!isVisible));
-    button.title = isVisible
-      ? "Street View対応範囲を表示"
-      : "Street View対応範囲を非表示";
-    button.setAttribute("aria-label", button.title);
   });
 
   map.addListener("click", async event => {
