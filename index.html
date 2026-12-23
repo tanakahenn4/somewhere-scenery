@@ -3684,10 +3684,10 @@ function buildSceneryPost(data, url) {
   const title = split(clean(data?.title));
   const memo = split(clean(data?.memo));
   const render = (name, quote, link) => [
-    line, "どこかの風景を見つけました。",
+    line, "", "どこかの風景を見つけました。",
     ...(name ? ["「" + name + "」"] : []),
-    ...(quote ? ["登録メモより", "〝" + quote + "〟"] : []),
-    "▷ この場所へ移動する", link, line,
+    ...(quote ? ["", "登録メモより", "〝" + quote + "〟"] : []),
+    "", "▷ この場所へ移動する", link, "", line,
     "#どこかの風景共有サイト", "#どこかの風景"
   ].join("\n");
 
