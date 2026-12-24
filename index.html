@@ -9,16 +9,16 @@
 <meta property="og:site_name" content="どこかの風景共有サイト">
 <meta property="og:title" content="何処かの風景共有サイト">
 <meta property="og:description" content="誰かが見つけた、どこかの風景。">
-<meta property="og:image" content="https://tanakahenn4.github.io/somewhere-scenery/images/scenery-share-673f041c.png">
+<meta property="og:image" content="https://tanakahenn4.github.io/somewhere-scenery/images/scenery-share-989424b2.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="2048">
 <meta property="og:image:height" content="1024">
-<meta property="og:image:alt" content="猫と紫のピンが並ぶ日本地図の中央に、何処かの風景共有サイトのウィンドウと「風景を見に行く」ボタン。">
+<meta property="og:image:alt" content="猫と紫のピンが並ぶ日本地図の左上に、何処かの風景共有サイトのウィンドウと「風景を見に行く」ボタン。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="何処かの風景共有サイト">
 <meta name="twitter:description" content="誰かが見つけた、どこかの風景。">
-<meta name="twitter:image" content="https://tanakahenn4.github.io/somewhere-scenery/images/scenery-share-673f041c.png">
-<meta name="twitter:image:alt" content="猫と紫のピンが並ぶ日本地図の中央に、何処かの風景共有サイトのウィンドウと「風景を見に行く」ボタン。">
+<meta name="twitter:image" content="https://tanakahenn4.github.io/somewhere-scenery/images/scenery-share-989424b2.png">
+<meta name="twitter:image:alt" content="猫と紫のピンが並ぶ日本地図の左上に、何処かの風景共有サイトのウィンドウと「風景を見に行く」ボタン。">
 <style>
   html, body {
     height: 100%;
@@ -5220,23 +5220,13 @@ function addMarker(jsonData, focus = false, firestoreId = null) {
   marker.firestoreId = firestoreId;
   marker.jsonData = jsonData;
 
-  // 🐾 クリックイベントで判定
- const meowSound = new Audio('meow.mp3'); // 同じフォルダに置いた音声ファイル
-
-marker.addListener("click", async (e) => {
-  if (e.domEvent.shiftKey) {
-    openMarkerManagementDialog(marker, "delete");
-  } else {
-    // 普通のクリック → ストリートビュー
-    showPanorama(jsonData, jsonData, marker);
-
-    // 猫の鳴き声再生
-    meowSound.currentTime = 0; // 何度もクリックできるように先頭に戻す
-    meowSound.play();
-  }
-});
-
-
+  marker.addListener("click", (e) => {
+    if (e.domEvent.shiftKey) {
+      openMarkerManagementDialog(marker, "delete");
+    } else {
+      showPanorama(jsonData, jsonData, marker);
+    }
+  });
 
   markers.push(marker);
   applyMarkerVisibility(marker);
