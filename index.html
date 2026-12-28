@@ -190,7 +190,7 @@
   }
 
   #randomViewCard {
-    --random-card-peek: 96px;
+    --random-card-peek: 125px;
     --random-card-scale: 1;
     position: fixed;
     left: var(--desktop-card-gap);
@@ -2005,6 +2005,7 @@ background:
       pointer-events: none;
     }
     & .topline, & .footer { border-color: transparent; }
+    & .topline span:last-child { font-size: 17px; }
     & .jump, & .footer { position: relative; }
     & .jump::before {
       content: "";
@@ -2018,19 +2019,21 @@ background:
       display: block;
       position: absolute;
       top: 50%;
-      right: calc(var(--peek-inner) / 2 - 4px);
+      right: calc(var(--peek-inner) / 2 - 5px);
+      width: 44px;
+      height: 44px;
       translate: 0 -50%;
     }
     & .jump::after {
       content: "";
       position: absolute;
       top: 50%;
-      right: calc(var(--peek-inner) / 2 - 23px);
+      right: calc(var(--peek-inner) / 2 - 30px);
       translate: 0 -50%;
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
       border: solid currentColor;
-      border-width: 3px 3px 0 0;
+      border-width: 4px 4px 0 0;
       rotate: 45deg;
     }
     & .footer .barcode {
