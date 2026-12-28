@@ -151,15 +151,18 @@ test("callable marker lifecycle uses private credentials", async () => {
   assert.equal(invalidUpdate.body.error.status, "INVALID_ARGUMENT");
   assert.equal((await markerRef.get()).data().category, markerInput.category);
 
+  const view = {heading: 307.5, pitch: 24.125, zoom: 1.5};
   const wrongUpdate = await callFunction("updateMarker", {
     markerId,
     password: "wrong-password",
     category: "creepy",
+    view,
     title: "変更不可",
     memo: "変更不可",
   });
   assert.equal(wrongUpdate.status, 403);
   assert.equal(wrongUpdate.body.error.status, "PERMISSION_DENIED");
+  assert.equal((await markerRef.get()).data().heading, markerInput.heading);
 
   const updated = await callFunction("updateMarker", {
     markerId,
@@ -191,6 +194,29 @@ test("callable marker lifecycle uses private credentials", async () => {
   assert.equal(markerAfterUpdate.locationName, markerInput.locationName);
   assert.equal(markerAfterUpdate.createdAt.isEqual(marker.createdAt), true);
   assert.equal(markerAfterUpdate.likeCount, 8);
+
+  const edit = {markerId, password: markerInput.password, title: "視点の変更"};
+  for (const invalidView of [
+    null, {heading: 0}, {...view, heading: 360},
+    {...view, pitch: -91}, {...view, zoom: 6},
+  ]) {
+    const invalid = await callFunction("updateMarker", {...edit, view: invalidView});
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.error.status, "INVALID_ARGUMENT");
+  }
+  assert.deepEqual((await markerRef.get()).data(), markerAfterUpdate);
+
+  const changed = await callFunction("updateMarker", {
+    ...edit,
+    view: {...view, lat: 0, lng: 0, pano: "変更不可", likeCount: 0},
+  });
+  assert.equal(changed.status, 200);
+  const expected = {...markerAfterUpdate, title: edit.title, memo: "", ...view};
+  assert.deepEqual((await markerRef.get()).data(), expected);
+
+  const textOnly = await callFunction("updateMarker", {...edit, memo: "視点を維持"});
+  assert.equal(textOnly.status, 200);
+  assert.deepEqual((await markerRef.get()).data(), {...expected, memo: "視点を維持"});
 
   const legacyRef = db.collection("mapMarkers").doc("legacy-without-credential");
   await legacyRef.set({title: "旧データ"});

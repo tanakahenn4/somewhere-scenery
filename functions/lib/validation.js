@@ -65,6 +65,15 @@ function normalizeAccessPassword(value) {
   return requireString(value, "パスワード", 128);
 }
 
+function normalizeView(input) {
+  const data = requireObject(input);
+  return {
+    heading: requireNumber(data.heading, "向き", 0, 360, true),
+    pitch: requireNumber(data.pitch, "上下方向", -90, 90),
+    zoom: requireNumber(data.zoom, "ズーム", 0, 5),
+  };
+}
+
 function normalizeCreateMarkerInput(input) {
   const data = requireObject(input);
   const category = data.category ?? "cat";
@@ -92,9 +101,7 @@ function normalizeCreateMarkerInput(input) {
       lat: requireNumber(data.lat, "緯度", -90, 90),
       lng: requireNumber(data.lng, "経度", -180, 180),
       pano: requireString(data.pano, "Pano ID", 512),
-      heading: requireNumber(data.heading, "向き", 0, 360, true),
-      pitch: requireNumber(data.pitch, "上下方向", -90, 90),
-      zoom: requireNumber(data.zoom, "ズーム", 0, 5),
+      ...normalizeView(data),
     },
   };
 }
@@ -118,6 +125,7 @@ function normalizeUpdateMarkerInput(input) {
     category,
     title,
     memo: normalizeText(data.memo, "メモ", 2000),
+    view: data.view === undefined ? undefined : normalizeView(data.view),
   };
 }
 

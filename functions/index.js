@@ -87,6 +87,7 @@ exports.updateMarker = onCall(callableOptions, async (request) => {
       category,
       title,
       memo,
+      view,
     } = normalizeUpdateMarkerInput(request.data);
     const markerRef = db.collection("mapMarkers").doc(markerId);
     const credentialRef = db.collection("markerCredentials").doc(markerId);
@@ -102,7 +103,7 @@ exports.updateMarker = onCall(callableOptions, async (request) => {
       if (!markerSnapshot.exists || !credentialSnapshot.exists || !passwordMatches) {
         throw accessDenied();
       }
-      const updates = {title, memo};
+      const updates = {title, memo, ...view};
       if (category !== undefined) {
         updates.category = category;
       }

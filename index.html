@@ -1738,6 +1738,108 @@ background:
     background: #555;
   }
 
+  /* 視点編集中はストリートビューに直接ドラッグ・ピンチを渡す。 */
+  #app.editing-view #markerManagementModal {
+    background: transparent;
+    pointer-events: none;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: calc(var(--top-bar-height) + 12px) calc(var(--side-navigation-width) + 12px)
+      calc(var(--random-controls-height, 37px) + max(30px, var(--map-credits-height, 0px))) 12px;
+  }
+  #app.editing-view #markerManagementDialog {
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    background: #302b3b;
+    border-color: #b4a5c5;
+    border-radius: 10px;
+    scrollbar-width: thin;
+  }
+  #app.editing-view :is(#sceneryDetailCardViewport, #sidePanelOverlay, #randomViewDock,
+      #randomViewCard, #controls, #compass-container) {
+    visibility: hidden;
+  }
+  #app.editing-view #markerManagementTitle {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    margin-bottom: 6px;
+  }
+  #markerEditCompact, #markerEditReset {
+    margin: 0;
+    padding: 5px 9px;
+    border: 1px solid #92859f;
+    border-radius: 5px;
+    background: #463e54;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #markerEditCompact { float: right; }
+  #markerEditCamera {
+    margin-bottom: 14px;
+    padding: 10px;
+    border: 1px solid #877797;
+    border-radius: 6px;
+    background: #241f30;
+    color: #f8f1ff;
+  }
+  #markerEditCamera > div, #markerEditCamera label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  #markerEditCamera label { font-size: 14px; cursor: pointer; }
+  #markerManagementDialog #markerEditViewEnabled {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #c7a1f7;
+  }
+  #markerEditCamera p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: #d6cae8; }
+  #app.editing-view #markerManagementCategoryOptions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    font-size: 14px;
+  }
+  #app.editing-view #markerManagementCategoryOptions legend { font-size: 16px; }
+  #app.editing-view #markerManagementCategoryOptions label { gap: 5px; }
+  #app.editing-view #markerManagementActions button { border-radius: 5px; padding: 7px 14px; }
+  #app.editing-view #confirmMarkerManagementButton { background: #7552a7; }
+  #app.editing-view #markerManagementDialog.is-compact {
+    width: auto;
+    padding: 6px;
+    overflow: hidden;
+  }
+  #markerManagementDialog.is-compact > :not(#markerEditCompact) { display: none !important; }
+  @media (max-width: 640px), (max-height: 560px) {
+    #app.editing-view #markerManagementModal {
+      padding-top: calc(var(--top-bar-height) + 5px);
+      padding-inline: 5px calc(var(--side-navigation-width) + 5px);
+    }
+    #app.editing-view #markerManagementDialog { width: min(322px, 100%); padding: 10px; }
+    #app.editing-view #markerManagementActions {
+      position: sticky;
+      bottom: -10px;
+      padding: 8px 0 10px;
+      margin-bottom: -10px;
+      background: #302b3b;
+      border-top: 1px solid #736384;
+    }
+    #app.editing-view #markerManagementDialog { scroll-padding-bottom: 60px; }
+    #app.editing-view #markerManagementDialog.is-compact { width: auto; padding: 4px; }
+    #app.editing-view #markerManagementDialog input, #app.editing-view #markerManagementDialog textarea { font-size: 16px; }
+  }
+  @media (max-width: 640px) and (orientation: portrait) {
+    #app.editing-view #markerManagementModal { align-items: flex-end; }
+    #app.editing-view #markerManagementDialog { width: 100%; max-height: 52%; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
+    #app.editing-view #markerManagementModal { padding-block: 5px 30px; }
+  }
+
  #controls {
     padding: 1px;
     background: #000000;
@@ -3103,9 +3205,17 @@ background:
 
 <div id="markerManagementModal" hidden>
   <form id="markerManagementDialog" role="dialog" aria-modal="true" aria-labelledby="markerManagementTitle">
+    <button id="markerEditCompact" type="button" aria-expanded="true" hidden>小さく表示</button>
     <strong id="markerManagementTitle">投稿を編集</strong>
     <p id="markerManagementMessage"></p>
     <div id="markerManagementEditFields">
+      <div id="markerEditCamera" hidden>
+        <div>
+          <label><input type="checkbox" id="markerEditViewEnabled">今の向き・ズームを保存</label>
+          <button type="button" id="markerEditReset">元に戻す</button>
+        </div>
+        <p>背景をドラッグすると自動でチェックが入ります。</p>
+      </div>
       <fieldset id="markerManagementCategoryOptions">
         <legend>ジャンル</legend>
         <label><input type="radio" name="markerManagementCategory" value="cat" checked>ねこ</label>
@@ -5015,7 +5125,70 @@ function getCallableErrorMessage(error, fallbackMessage) {
   return error?.message || fallbackMessage;
 }
 
+function readMarkerCamera(marker) {
+  if (!panorama?.getVisible() || !marker.jsonData.pano ||
+      panorama.getPano() !== marker.jsonData.pano) return null;
+  const { heading, pitch } = panorama.getPov();
+  const zoom = panorama.getZoom();
+  if (![heading, pitch, zoom].every(Number.isFinite)) return null;
+  return {
+    heading: heading >= 0 && heading < 360 ? heading : ((heading % 360) + 360) % 360,
+    pitch, zoom
+  };
+}
+
+function setMarkerCamera({ heading, pitch, zoom }) {
+  panorama.setPov({ heading, pitch });
+  panorama.setZoom(zoom);
+}
+
+function startMarkerCameraEdit(marker) {
+  const initial = readMarkerCamera(marker);
+  if (!initial) return null;
+  const check = document.getElementById("markerEditViewEnabled");
+  const app = document.getElementById("app");
+  app.classList.add("editing-view");
+  // 移動だけを止め、ドラッグ・ピンチ・ホイールは通常のストリートビューに任せる。
+  const controls = {
+    clickToGo: false, linksControl: false, enableCloseButton: false,
+    addressControl: false, motionTrackingControl: false
+  };
+  const previous = Object.fromEntries(Object.keys(controls).map(key => [key, panorama.get(key)]));
+  if (panorama.getMotionTracking?.()) {
+    previous.motionTracking = true;
+    controls.motionTracking = false;
+  }
+  panorama.setOptions(controls);
+
+  let last = initial;
+  const track = () => {
+    const next = readMarkerCamera(marker);
+    if (!next || (next.heading === last.heading && next.pitch === last.pitch &&
+        next.zoom === last.zoom)) return;
+    last = next;
+    check.checked = true;
+  };
+  const listeners = ["pov_changed", "zoom_changed"].map(name => panorama.addListener(name, track));
+  return {
+    reset() {
+      const saved = getSavedPanoramaView(marker.jsonData);
+      if (panorama.getPano() !== saved.pano) panorama.setPano(saved.pano);
+      if (!panorama.getVisible()) panorama.setVisible(true);
+      setMarkerCamera(saved);
+      last = readMarkerCamera(marker) || saved;
+      check.checked = false;
+    },
+    finish(cancelled) {
+      for (const listener of listeners) listener.remove();
+      if (cancelled && readMarkerCamera(marker)) setMarkerCamera(initial);
+      panorama.setOptions(previous);
+      app.classList.remove("editing-view");
+    }
+  };
+}
+
 function openMarkerManagementDialog(marker, mode) {
+  if (pendingMarkerAction) return;
   if (!marker?.firestoreId || !["edit", "delete"].includes(mode)) {
     alert("この投稿のFirestore IDが見つかりません。");
     return;
@@ -5030,13 +5203,17 @@ function openMarkerManagementDialog(marker, mode) {
   const confirmButton = document.getElementById("confirmMarkerManagementButton");
   const isEdit = mode === "edit";
 
-  pendingMarkerAction = { marker, mode };
   form.reset();
+  const camera = isEdit ? startMarkerCameraEdit(marker) : null;
+  pendingMarkerAction = { marker, mode, camera };
+  form.setAttribute("aria-modal", String(!camera));
+  document.getElementById("markerEditCamera").hidden = !camera;
+  document.getElementById("markerEditCompact").hidden = !camera;
   editFields.hidden = !isEdit;
   titleInput.required = isEdit;
   document.getElementById("markerManagementTitle").textContent = isEdit ? "投稿を編集" : "投稿を削除";
   document.getElementById("markerManagementMessage").textContent = isEdit
-    ? "登録時に設定したパスワードを入力してください。"
+    ? "保存には登録時のパスワードが必要です。"
     : "この投稿を削除します。登録時に設定したパスワードを入力してください。";
   confirmButton.textContent = isEdit ? "保存" : "削除";
   if (isEdit) {
@@ -5050,7 +5227,9 @@ function openMarkerManagementDialog(marker, mode) {
     memoInput.value = typeof marker.jsonData.memo === "string" ? marker.jsonData.memo : "";
   }
   modal.hidden = false;
-  (isEdit ? titleInput : passwordInput).focus();
+  form.scrollTop = 0;
+  (camera ? document.getElementById("markerEditCompact") : isEdit ? titleInput : passwordInput)
+    .focus({ preventScroll: true });
 }
 
 function setupMarkerManagementDialog() {
@@ -5063,19 +5242,44 @@ function setupMarkerManagementDialog() {
   const confirmButton = document.getElementById("confirmMarkerManagementButton");
   const cancelButton = document.getElementById("cancelMarkerManagementButton");
   const setPasswordVisible = setupPasswordVisibility(passwordInput, passwordVisibilityButton);
+  const compact = document.getElementById("markerEditCompact");
+  const saveView = document.getElementById("markerEditViewEnabled");
+  const setCompact = collapsed => {
+    form.classList.toggle("is-compact", collapsed);
+    compact.textContent = collapsed ? "編集に戻る" : "小さく表示";
+    compact.setAttribute("aria-expanded", String(!collapsed));
+    form.scrollTop = 0;
+  };
+  compact.addEventListener("click", () => setCompact(!form.classList.contains("is-compact")));
+  document.getElementById("markerEditReset").addEventListener("click", () => {
+    pendingMarkerAction?.camera?.reset();
+  });
 
-  const closeDialog = () => {
+  const closeDialog = (cancelled = false) => {
+    pendingMarkerAction?.camera?.finish(cancelled);
     modal.hidden = true;
     pendingMarkerAction = null;
+    setCompact(false);
     form.reset();
     setPasswordVisible(false);
   };
 
-  cancelButton.addEventListener("click", closeDialog);
+  cancelButton.addEventListener("click", () => closeDialog(true));
+  document.addEventListener("keydown", event => {
+    if (!pendingMarkerAction?.camera || event.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!cancelButton.disabled) closeDialog(true);
+    } else if (!form.contains(event.target) && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!pendingMarkerAction) return;
+    if (!pendingMarkerAction || confirmButton.disabled) return;
 
     const { marker, mode } = pendingMarkerAction;
     const password = passwordInput.value;
@@ -5105,21 +5309,39 @@ function setupMarkerManagementDialog() {
         if (typeof window.firebaseUpdateMarker !== "function") {
           throw new Error("編集機能の準備が完了していません。");
         }
+        const memo = memoInput.value.trim();
+        const camera = pendingMarkerAction.camera;
+        const view = camera && saveView.checked ? readMarkerCamera(marker) : null;
+        if (camera && saveView.checked && !view) {
+          alert("登録地点の視点を確認できません。「元に戻す」を押してから調整してください。");
+          return;
+        }
+        modal.style.pointerEvents = "auto";
+        form.inert = true;
         await window.firebaseUpdateMarker({
           markerId: marker.firestoreId,
           password,
           category,
           title,
-          memo: memoInput.value.trim()
+          memo,
+          ...(view ? { view } : {})
         });
-        marker.jsonData.category = category;
-        marker.jsonData.title = title;
-        marker.jsonData.memo = memoInput.value.trim();
+        Object.assign(marker.jsonData, { category, title, memo }, view);
+        if (view) {
+          for (const entry of panoramaViewHistory) {
+            if (entry.detailMarker?.firestoreId !== marker.firestoreId) continue;
+            Object.assign(entry.view, view);
+            entry.key = getPanoramaHistoryKey(entry.view);
+          }
+          updatePanoramaHistoryControls();
+        }
         marker.setIcon(getCatMarkerIcon(marker.jsonData));
         marker.setLabel(getMarkerTitleLabel(marker.jsonData));
         applyMarkerVisibility(marker);
         renderSceneryList();
-        showSceneryDetailCard(marker.jsonData, marker);
+        if (panorama.getVisible() && panorama.getPano() === marker.jsonData.pano) {
+          showSceneryDetailCard(marker.jsonData, marker);
+        }
       } else {
         if (!confirm("この投稿を削除します。よろしいですか？")) return;
         if (typeof window.firebaseDeleteMarker !== "function") {
@@ -5142,6 +5364,8 @@ function setupMarkerManagementDialog() {
         mode === "edit" ? "投稿を編集できませんでした。" : "投稿を削除できませんでした。"
       ));
     } finally {
+      modal.style.removeProperty("pointer-events");
+      form.inert = false;
       confirmButton.disabled = false;
       cancelButton.disabled = false;
     }
@@ -5378,6 +5602,7 @@ function addMarker(jsonData, focus = false, firestoreId = null) {
   marker.jsonData = jsonData;
 
   marker.addListener("click", (e) => {
+    if (pendingMarkerAction) return;
     if (e.domEvent.shiftKey) {
       openMarkerManagementDialog(marker, "delete");
     } else {
@@ -5444,7 +5669,7 @@ function showMapToast(message) {
 function setupStreetViewExitShortcut() {
   document.addEventListener("keydown", event => {
     if (
-      event.isComposing ||
+      pendingMarkerAction || event.isComposing ||
       !event.altKey ||
       !event.shiftKey ||
       event.ctrlKey ||
