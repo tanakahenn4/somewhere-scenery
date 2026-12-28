@@ -1914,6 +1914,65 @@ background:
 /* タッチ端末では縦横とも左端に収納し、カードの右端を残す。 */
 #randomViewDock { display: contents; }
 #randomViewToggle, #randomViewButton .mix-icon { display: none; }
+
+/* PCの収納時だけ、カード右端をシャッフルマークと開く方向の表示にする。 */
+@media (hover: hover), (pointer: fine) {
+  #randomViewCard:not(:hover, .is-keyboard-focused) {
+    /* 印刷面の縮尺に合わせ、見えている範囲の中央に図柄を置く。 */
+    --peek-inner: calc(var(--random-card-peek) / var(--random-card-scale) - 21px);
+
+    /* Tabキーで開けるよう、履歴ボタンはフォーカス順に残す。 */
+    & :is(.topline span:first-child, strong, .mark, .subtitle, .history) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    & .topline, & .footer { border-color: transparent; }
+    & .jump, & .footer { position: relative; }
+    & .jump::before {
+      content: "";
+      position: absolute;
+      inset: 13px 0;
+      border: 2px solid #eab0dc;
+      border-radius: 9px;
+      background: #293fa4;
+    }
+    & .jump .mix-icon {
+      display: block;
+      position: absolute;
+      top: 50%;
+      right: calc(var(--peek-inner) / 2 - 4px);
+      translate: 0 -50%;
+      width: 34px;
+      height: 34px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    & .jump::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: calc(var(--peek-inner) / 2 - 23px);
+      translate: 0 -50%;
+      width: 14px;
+      height: 14px;
+      border: solid currentColor;
+      border-width: 3px 3px 0 0;
+      rotate: 45deg;
+    }
+    & .footer .barcode {
+      position: absolute;
+      right: 3px;
+      bottom: 4px;
+      width: var(--peek-inner);
+      translate: none;
+    }
+    & .barcode-clip { inset: 0 2px; }
+  }
+}
+
 @media (hover: none) and (pointer: coarse) {
   #app {
     --ticket-bottom: calc(var(--random-controls-height, 70px) + max(var(--map-credits-height, 14px), 24px) + 6px);
