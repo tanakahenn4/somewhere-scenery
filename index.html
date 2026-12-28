@@ -1915,8 +1915,86 @@ background:
 #randomViewDock { display: contents; }
 #randomViewToggle, #randomViewButton .mix-icon { display: none; }
 
-/* PCの収納時だけ、カード右端をシャッフルマークと開く方向の表示にする。 */
+/* PCではカードの寸法と横スライドを保ち、展開時のボタンをスマホ風にする。 */
 @media (hover: hover), (pointer: fine) {
+  #randomViewButton .mix-icon {
+    display: block;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  #randomViewCard:is(:hover, .is-keyboard-focused) {
+    & .topline {
+      min-height: 36px;
+      border-bottom: 0;
+    }
+    & .topline span {
+      translate: none;
+      font-size: 14px;
+    }
+    & #randomViewButton.jump {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 86px;
+      margin: 0;
+      padding: 0 6px 18px;
+      border: 1px solid #eab0dc;
+      border-radius: 10px;
+      background: #293fa4;
+    }
+    & #randomViewButton.jump:enabled:hover {
+      background: #4056b6;
+    }
+    & strong {
+      translate: none;
+      font-size: var(--desktop-label-size, 29.5px);
+      line-height: 1.15;
+      letter-spacing: -0.055em;
+      margin: 0;
+    }
+    & :is(.mark, .subtitle) {
+      position: absolute;
+      bottom: 8px;
+      margin: 0;
+      translate: none;
+      font-size: 14px;
+      letter-spacing: 0.11em;
+      line-height: 1.2;
+    }
+    & .mark { left: 14px; }
+    & .subtitle { right: 14px; }
+    & #randomViewHistoryControls.footer {
+      grid-template-columns: minmax(0, 1fr) 112px 112px;
+      gap: 9px;
+      padding: 0;
+      border-top: none;
+    }
+    & .history {
+      min-height: 60px;
+      padding: 0 5px;
+      font-size: 21px;
+      border-radius: 10px;
+    }
+    & .barcode {
+      width: 100%;
+      height: 43px;
+      translate: none;
+    }
+    & .barcode-clip { inset: 0 5px; }
+    & .barcode-bar { height: 100%; }
+  }
+
+  /* 収納時はカード右端にシャッフルマークと開く方向を表示する。 */
   #randomViewCard:not(:hover, .is-keyboard-focused) {
     /* 印刷面の縮尺に合わせ、見えている範囲の中央に図柄を置く。 */
     --peek-inner: calc(var(--random-card-peek) / var(--random-card-scale) - 21px);
@@ -1942,13 +2020,6 @@ background:
       top: 50%;
       right: calc(var(--peek-inner) / 2 - 4px);
       translate: 0 -50%;
-      width: 34px;
-      height: 34px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
     & .jump::after {
       content: "";
@@ -4393,6 +4464,8 @@ function setupRandomViewCardAppearance() {
 
   const app = document.getElementById("app");
   const controls = document.getElementById("controls");
+  const jumpButton = document.getElementById("randomViewButton");
+  const jumpLabel = jumpButton.querySelector("strong");
   const fitRandomViewCard = () => {
     if (randomViewTouchMedia.matches) {
       card.style.height = "";
@@ -4400,6 +4473,19 @@ function setupRandomViewCardAppearance() {
       const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
       card.style.setProperty("--random-card-scale", scale);
       card.style.height = (BASE_CARD_HEIGHT * scale) + "px";
+
+      // 幅の広いフォントでもアイコンと文字を1行に収める。
+      if (card.matches(":hover, .is-keyboard-focused")) {
+        const labelWidth = 331;
+        jumpLabel.style.removeProperty("--desktop-label-size");
+        // 字幅が整数単位で丸められるフォントでは、縮小後に一度だけ再調整する。
+        for (let pass = 0; pass < 2; pass++) {
+          const width = jumpLabel.scrollWidth;
+          if (width <= labelWidth) break;
+          const fontSize = parseFloat(getComputedStyle(jumpLabel).fontSize);
+          jumpLabel.style.setProperty("--desktop-label-size", fontSize * labelWidth / width + "px");
+        }
+      }
     }
     app.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
     app.style.setProperty("--random-card-height", card.offsetHeight + "px");
@@ -4408,6 +4494,7 @@ function setupRandomViewCardAppearance() {
   populateBarcode(barcodeTrack, 3513401049, 45);
   const observer = new ResizeObserver(fitRandomViewCard);
   observer.observe(card);
+  observer.observe(jumpButton);
   observer.observe(controls);
   randomViewTouchMedia.addEventListener("change", fitRandomViewCard);
   fitRandomViewCard();
