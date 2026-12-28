@@ -31,6 +31,8 @@
     --side-navigation-width: 46px;
     --side-panel-width: 350px;
     --top-bar-height: 40px;
+    --desktop-card-gap: 12px;
+    --desktop-card-bottom: calc(var(--random-controls-height, 37px) + max(var(--map-credits-height, 0px), 24px) + var(--desktop-card-gap));
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -188,24 +190,32 @@
   }
 
   #randomViewCard {
-    --random-card-visible-height: 68px;
+    --random-card-peek: 96px;
     --random-card-scale: 1;
     position: fixed;
-    left: calc(50% + clamp(100px, 24vw, 475px));
-    bottom: 34px;
+    left: var(--desktop-card-gap);
+    bottom: var(--desktop-card-bottom);
     z-index: 1001;
     display: block;
     width: min(432px, calc(100vw - 24px));
     height: 220px;
     margin: 0;
-    transform: translate(-50%, calc(100% - var(--random-card-visible-height)));
-    transform-origin: center bottom;
+    transform: translateX(calc(var(--random-card-peek) - 100% - var(--desktop-card-gap)));
     transition: transform 0.28s ease-out;
   }
 
-  #randomViewCard:hover,
-  #randomViewCard.is-keyboard-focused {
-    transform: translate(-50%, 0);
+  #randomViewCard:where(:hover, .is-keyboard-focused) {
+    transform: translateX(0);
+  }
+
+  @media (hover: hover) {
+    /* 左端の余白にマウスが残っていても、カードを開いたままにする。 */
+    #randomViewCard::before {
+      content: "";
+      position: absolute;
+      inset: 0 100% 0 auto;
+      width: var(--desktop-card-gap);
+    }
   }
 
   #randomViewCard #scenery-card-integrated,
@@ -1814,8 +1824,8 @@ background:
 
 #compass-container {
   position: absolute;
-  bottom: 80px;
-  left: 10px;
+  bottom: calc(var(--desktop-card-bottom) + var(--random-card-height, 220px) + var(--desktop-card-gap));
+  left: var(--desktop-card-gap);
   z-index: 1000;
   width: 50px;
   height: 50px;
@@ -1857,9 +1867,7 @@ background:
   }
 
   #randomViewCard {
-    left: 50%;
     width: min(89vw, 363px);
-    bottom: 66px;
   }
 
   #siteTitle {
@@ -1893,7 +1901,6 @@ background:
   }
 
   #compass-container {
-    bottom: 92px;
     width: 42px;
     height: 42px;
   }
@@ -1924,7 +1931,7 @@ background:
     pointer-events: none;
   }
   #randomViewCard {
-    --random-card-visible-height: 100%;
+    transform: translate(-50%, 0);
     --ticket-width: clamp(150px, 100vw - var(--side-navigation-width) - 128px, 173px);
     --ticket-peek: 30%;
     --ticket-gap: 6px;
@@ -3565,13 +3572,13 @@ function updateMapColorFilterMask() {
     protectedRects.push({ left, top, right, bottom });
   });
 
+  const app = document.getElementById("app");
+  app.style.setProperty("--map-credits-height", Math.ceil(Math.max(creditsHeight, logoHeight)) + "px");
   // 横持ちで操作列とクレジットが重なる場合だけ、カードと操作列を一緒に上げる。
   if (randomViewTouchMedia.matches) {
-    const app = document.getElementById("app");
     const rowRight = document.getElementById("loadDataButton").getBoundingClientRect().right;
     const lift = rowRight > creditsLeft ? Math.max(creditsHeight, logoHeight) : 0;
     app.style.setProperty("--row-lift", Math.ceil(lift) + "px");
-    app.style.setProperty("--map-credits-height", Math.ceil(Math.max(creditsHeight, logoHeight)) + "px");
   }
   const outerPath = `M0 0H${width}V${height}H0Z`;
   const holePaths = protectedRects.map(rect =>
@@ -4330,13 +4337,13 @@ function setupRandomViewCardAppearance() {
   const fitRandomViewCard = () => {
     if (randomViewTouchMedia.matches) {
       card.style.height = "";
-      app.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
-      app.style.setProperty("--random-card-height", card.offsetHeight + "px");
-      return;
+    } else {
+      const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
+      card.style.setProperty("--random-card-scale", scale);
+      card.style.height = (BASE_CARD_HEIGHT * scale) + "px";
     }
-    const scale = Math.min(1, card.clientWidth / BASE_CARD_WIDTH);
-    card.style.setProperty("--random-card-scale", scale);
-    card.style.height = (BASE_CARD_HEIGHT * scale) + "px";
+    app.style.setProperty("--random-controls-height", controls.offsetHeight + "px");
+    app.style.setProperty("--random-card-height", card.offsetHeight + "px");
   };
 
   populateBarcode(barcodeTrack, 3513401049, 45);
