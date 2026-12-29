@@ -204,7 +204,7 @@
     transition: transform 0.28s ease-out;
   }
 
-  #randomViewCard:where(:hover, .is-keyboard-focused) {
+  #randomViewCard:where(:hover, .is-keyboard-focused, .is-map-mode) {
     transform: translateX(0);
   }
 
@@ -2031,7 +2031,7 @@ background:
     stroke-linejoin: round;
   }
 
-  #randomViewCard:is(:hover, .is-keyboard-focused) {
+  #randomViewCard:is(:hover, .is-keyboard-focused, .is-map-mode) {
     & .topline {
       min-height: 36px;
       border-bottom: 0;
@@ -2097,7 +2097,7 @@ background:
   }
 
   /* 収納時はカード右端にシャッフルマークと開く方向を表示する。 */
-  #randomViewCard:not(:hover, .is-keyboard-focused) {
+  #randomViewCard:not(:hover, .is-keyboard-focused, .is-map-mode) {
     /* 印刷面の縮尺に合わせ、見えている範囲の中央に図柄を置く。 */
     --peek-inner: calc(var(--random-card-peek) / var(--random-card-scale) - 21px);
 
@@ -2188,6 +2188,8 @@ background:
     --ticket-rest-x: var(--ticket-closed-x);
   }
   #randomViewCard.is-sliding { transition: none; }
+  #randomViewCard.is-map-mode { translate: 0 0; }
+  #randomViewCard.is-map-mode #randomViewToggle { display: none; }
   /* 透明なボタンはカードの印刷面に重ね、独立した取っ手を設けない。 */
   #randomViewCard #randomViewToggle {
     display: block;
@@ -3253,7 +3255,7 @@ background:
 </div>
 
 <div id="randomViewDock">
-<div id="randomViewCard" role="group" aria-label="どこかの風景 ICカード">
+<div id="randomViewCard" class="is-map-mode" role="group" aria-label="どこかの風景 ICカード">
   <button id="randomViewToggle" type="button" aria-label="ICカードを閉じる" aria-expanded="true" aria-controls="scenery-card-integrated"></button>
   <div id="scenery-card-integrated">
     <div class="ticket-scale-box">
@@ -4589,7 +4591,7 @@ function setupRandomViewCardAppearance() {
       card.style.height = (BASE_CARD_HEIGHT * scale) + "px";
 
       // 幅の広いフォントでもアイコンと文字を1行に収める。
-      if (card.matches(":hover, .is-keyboard-focused")) {
+      if (card.matches(":hover, .is-keyboard-focused, .is-map-mode")) {
         const labelWidth = 331;
         jumpLabel.style.removeProperty("--desktop-label-size");
         // 字幅が整数単位で丸められるフォントでは、縮小後に一度だけ再調整する。
@@ -4624,14 +4626,21 @@ function setupRandomViewButton() {
   const ticket = document.getElementById("scenery-card-integrated");
   const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
   const setOpen = open => {
+    open = !panorama.getVisible() || open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "ICカードを閉じる" : "ICカードを開く");
     ticket.inert = randomViewTouchMedia.matches && !open;
   };
-  setOpen(randomViewTouchMedia.matches);
+  const syncCardMode = () => {
+    const onMap = !panorama.getVisible();
+    card.classList.toggle("is-map-mode", onMap);
+    setOpen(onMap || randomViewTouchMedia.matches);
+  };
+  syncCardMode();
+  panorama.addListener("visible_changed", syncCardMode);
   toggle.addEventListener("click", () => setOpen(!isOpen()));
   card.addEventListener("keydown", event => {
-    if (event.key === "Escape" && isOpen()) {
+    if (event.key === "Escape" && panorama.getVisible() && isOpen()) {
       setOpen(false);
       toggle.focus({ preventScroll: true });
     }
@@ -4701,7 +4710,7 @@ function setupRandomViewButton() {
   card.addEventListener("pointerdown", event => {
     if (!event.isPrimary) return;
     swiped = false;
-    if (!randomViewTouchMedia.matches || event.pointerType === "mouse") return;
+    if (!panorama.getVisible() || !randomViewTouchMedia.matches || event.pointerType === "mouse") return;
     touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
     event.target.setPointerCapture?.(event.pointerId);
   });
