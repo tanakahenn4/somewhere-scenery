@@ -1946,8 +1946,8 @@ background:
 #compass-container button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   padding: 0;
   background: transparent;
   border: none;
@@ -1955,15 +1955,10 @@ background:
   cursor: pointer;
   touch-action: manipulation;
 }
-#compass-container button[hidden] { display: none; }
 #compass-container button:disabled { cursor: default; }
 #compass-container button:focus-visible { outline: 2px solid white; border-radius: 50%; }
 #compass-container button:enabled:hover svg { filter: brightness(1.08); }
 #compass-container button:active svg { transform: translateY(1px); }
-#compass-container button[data-turn="0"] { width: 50px; height: 50px; }
-@media (pointer: coarse) {
-  #compass-container button { width: 44px; height: 44px; }
-}
 
 #controls input,
 #controls textarea,
@@ -3330,13 +3325,6 @@ background:
 </div>
 
 <div id="compass-container" role="group" aria-label="コンパス">
-  <button type="button" data-turn="-45" title="左に45度回転" aria-label="左に45度回転" hidden>
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#e5ceff" fill-opacity=".9" stroke="currentColor" stroke-width="2"/>
-      <path d="M4 23V10Q4 4 10 4H23" fill="none" stroke="#fff6ff" stroke-width="2"/>
-      <path d="M19 10l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </button>
   <button type="button" data-turn="0" title="北を向く" aria-label="北を向く" disabled>
     <svg id="compass" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
       <circle cx="25" cy="25" r="23.5" fill="#e5ceff" fill-opacity=".86" stroke="currentColor" stroke-width="2.5"/>
@@ -3347,13 +3335,6 @@ background:
         <path d="M25 44L18 25H32Z" fill="white" stroke="currentColor" stroke-width="1.6"/>
         <circle cx="25" cy="25" r="3" fill="#ffeaff" stroke="currentColor" stroke-width="2"/>
       </g>
-    </svg>
-  </button>
-  <button type="button" data-turn="45" title="右に45度回転" aria-label="右に45度回転" hidden>
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#e5ceff" fill-opacity=".9" stroke="currentColor" stroke-width="2"/>
-      <path d="M4 23V10Q4 4 10 4H23" fill="none" stroke="#fff6ff" stroke-width="2"/>
-      <path d="M13 10l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 </div>
@@ -3590,19 +3571,13 @@ function initMap() {
     needle.setAttribute("transform", `rotate(${-(heading || 0)},25,25)`);
   }
   function syncCompass() {
-    const visible = panorama.getVisible();
-    for (const button of compass.querySelectorAll("button")) {
-      if (button !== north) button.hidden = !visible;
-    }
-    north.disabled = !visible;
+    north.disabled = !panorama.getVisible();
     syncNeedle();
   }
-  compass.addEventListener("click", event => {
-    const button = event.target.closest("button[data-turn]");
-    if (!button || !panorama.getVisible()) return;
-    const turn = Number(button.dataset.turn);
-    const { heading, pitch } = panorama.getPov();
-    panorama.setPov({ heading: turn ? (heading + turn + 360) % 360 : 0, pitch });
+  north.addEventListener("click", () => {
+    if (panorama.getVisible()) {
+      panorama.setPov({ heading: 0, pitch: panorama.getPov().pitch });
+    }
   });
   panorama.addListener("pov_changed", syncNeedle);
   panorama.addListener("visible_changed", syncCompass);
