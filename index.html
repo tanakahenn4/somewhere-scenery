@@ -1937,8 +1937,32 @@ background:
   bottom: calc(var(--desktop-card-bottom) + var(--random-card-height, 220px) + var(--desktop-card-gap));
   left: var(--desktop-card-gap);
   z-index: 1000;
-  width: 50px;
-  height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #482871;
+  filter: drop-shadow(0 2px 2px #2b134545);
+}
+#compass-container button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#compass-container button[hidden] { display: none; }
+#compass-container button:disabled { cursor: default; }
+#compass-container button:focus-visible { outline: 2px solid white; border-radius: 50%; }
+#compass-container button:enabled:hover svg { filter: brightness(1.08); }
+#compass-container button:active svg { transform: translateY(1px); }
+#compass-container button[data-turn="0"] { width: 50px; height: 50px; }
+@media (pointer: coarse) {
+  #compass-container button { width: 44px; height: 44px; }
 }
 
 #controls input,
@@ -2010,15 +2034,6 @@ background:
     flex: 0 0 auto;
   }
 
-  #compass-container {
-    width: 42px;
-    height: 42px;
-  }
-
-  #compass {
-    width: 42px;
-    height: 42px;
-  }
 }
 
 /* タッチ端末では縦横とも左端に収納し、カードの右端を残す。 */
@@ -2441,15 +2456,6 @@ background:
     font-size: 9.5px;
   }
 
-  #compass-container {
-    width: 34px;
-    height: 34px;
-  }
-
-  #compass {
-    width: 34px;
-    height: 34px;
-  }
 
   #sceneryDetailCardViewport {
     --detail-titlebar-height: 20px;
@@ -3323,13 +3329,33 @@ background:
   <button id="loadDataButton">更新</button>
 </div>
 
-<div id="compass-container">
-  <svg id="compass" width="50" height="50" viewBox="0 0 50 50">
-    <!-- 外円 -->
-    <circle cx="25" cy="25" r="24" stroke="#fff" stroke-width="2" fill="rgba(0,0,0,0.5)" />
-    <!-- 赤い矢印（北） -->
-    <polygon id="compass-arrow" points="25,5 20,25 30,25" fill="red" />
-  </svg>
+<div id="compass-container" role="group" aria-label="コンパス">
+  <button type="button" data-turn="-45" title="左に45度回転" aria-label="左に45度回転" hidden>
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="#e5ceff" fill-opacity=".9" stroke="currentColor" stroke-width="2"/>
+      <path d="M4 23V10Q4 4 10 4H23" fill="none" stroke="#fff6ff" stroke-width="2"/>
+      <path d="M19 10l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button type="button" data-turn="0" title="北を向く" aria-label="北を向く" disabled>
+    <svg id="compass" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+      <circle cx="25" cy="25" r="23.5" fill="#e5ceff" fill-opacity=".86" stroke="currentColor" stroke-width="2.5"/>
+      <circle cx="25" cy="25" r="21" fill="none" stroke="#fff6ff" stroke-width="1.5"/>
+      <g id="compass-arrow">
+        <path d="M6 25h4m30 0h4M12 12l2 2m22 22 2 2M12 38l2-2m22-22 2-2" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M25 6L18 25H32Z" fill="#ff679c" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M25 44L18 25H32Z" fill="white" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="25" cy="25" r="3" fill="#ffeaff" stroke="currentColor" stroke-width="2"/>
+      </g>
+    </svg>
+  </button>
+  <button type="button" data-turn="45" title="右に45度回転" aria-label="右に45度回転" hidden>
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="#e5ceff" fill-opacity=".9" stroke="currentColor" stroke-width="2"/>
+      <path d="M4 23V10Q4 4 10 4H23" fill="none" stroke="#fff6ff" stroke-width="2"/>
+      <path d="M13 10l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
 </div>
 </div>
 
@@ -3536,7 +3562,7 @@ function initMap() {
   });
   coverageLayer = new google.maps.StreetViewCoverageLayer();
   panorama = map.getStreetView();
-  panorama.setOptions({ fullscreenControl: false });
+  panorama.setOptions({ fullscreenControl: false, panControl: false });
   panorama.setVisible(false);
 
   setupSceneryLikeState();
@@ -3556,13 +3582,32 @@ function initMap() {
   setupSceneryWindowTabs();
   showMapOverviewWindow();
 
-    panorama.addListener('pov_changed', () => {
-    const heading = panorama.getPov().heading;
-    const arrow = document.getElementById('compass-arrow');
-    if (arrow) {
-      arrow.setAttribute('transform', `rotate(${-heading},25,25)`);
+  const compass = document.getElementById("compass-container");
+  const needle = document.getElementById("compass-arrow");
+  const north = compass.querySelector('[data-turn="0"]');
+  function syncNeedle() {
+    const heading = panorama.getVisible() ? panorama.getPov().heading : map.getHeading();
+    needle.setAttribute("transform", `rotate(${-(heading || 0)},25,25)`);
+  }
+  function syncCompass() {
+    const visible = panorama.getVisible();
+    for (const button of compass.querySelectorAll("button")) {
+      if (button !== north) button.hidden = !visible;
     }
+    north.disabled = !visible;
+    syncNeedle();
+  }
+  compass.addEventListener("click", event => {
+    const button = event.target.closest("button[data-turn]");
+    if (!button || !panorama.getVisible()) return;
+    const turn = Number(button.dataset.turn);
+    const { heading, pitch } = panorama.getPov();
+    panorama.setPov({ heading: turn ? (heading + turn + 360) % 360 : 0, pitch });
   });
+  panorama.addListener("pov_changed", syncNeedle);
+  panorama.addListener("visible_changed", syncCompass);
+  map.addListener("heading_changed", syncNeedle);
+  syncCompass();
 
   panorama.addListener("zoom_changed", () => {
     updateMarkerIconSizes();
