@@ -995,17 +995,12 @@ background:
   .discoverer {
     margin: 6px 0 0;
     text-align: right;
-    font-size: clamp(11px, 0.88rem, 15px);
+    font-size: 15.6px;
     line-height: 1.4;
     color: #58417d;
     overflow-wrap: anywhere;
   }
   .discoverer span { font-family: monospace; color: #8064a8; }
-  .discoverer .cursor { animation: signatureBlink 1.8s steps(1, end) infinite; }
-  @keyframes signatureBlink { 50% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    .discoverer .cursor { animation: none; }
-  }
   @media (max-width: 768px) { .discoverer { font-size: 11px; } }
 
   #sceneryDetailMemo.post-memo {
@@ -3063,7 +3058,7 @@ background:
           </header>
           <section class="post-body" aria-label="メモ本文">
             <p id="sceneryDetailMemo" class="post-memo" hidden></p>
-            <div class="discoverer" aria-label="発見者"><span aria-hidden="true">&gt; </span><bdi id="discovererName"></bdi><span class="cursor" aria-hidden="true">_</span></div>
+            <div class="discoverer" aria-label="発見者"><span aria-hidden="true">// </span><bdi id="discovererName"></bdi></div>
           </section>
         </div>
         <footer class="window-footer scenery-detail-footer" hidden>
