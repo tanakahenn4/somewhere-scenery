@@ -991,9 +991,22 @@ background:
     background: #7b4fae;
   }
 
-  #sceneryDetailCard .post-body:has(#sceneryDetailMemo[hidden]) {
-    display: none;
+  #sceneryDetailCard:not([data-detail-state="registered"]) .discoverer { display: none; }
+  .discoverer {
+    margin: 6px 0 0;
+    text-align: right;
+    font-size: clamp(11px, 0.88rem, 15px);
+    line-height: 1.4;
+    color: #58417d;
+    overflow-wrap: anywhere;
   }
+  .discoverer span { font-family: monospace; color: #8064a8; }
+  .discoverer .cursor { animation: signatureBlink 1.8s steps(1, end) infinite; }
+  @keyframes signatureBlink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .discoverer .cursor { animation: none; }
+  }
+  @media (max-width: 768px) { .discoverer { font-size: 11px; } }
 
   #sceneryDetailMemo.post-memo {
     margin: 0;
@@ -3050,6 +3063,7 @@ background:
           </header>
           <section class="post-body" aria-label="メモ本文">
             <p id="sceneryDetailMemo" class="post-memo" hidden></p>
+            <div class="discoverer" aria-label="発見者"><span aria-hidden="true">&gt; </span><bdi id="discovererName"></bdi><span class="cursor" aria-hidden="true">_</span></div>
           </section>
         </div>
         <footer class="window-footer scenery-detail-footer" hidden>
@@ -3184,6 +3198,10 @@ background:
       <span>メモ</span>
       <textarea id="registrationMemoInput" class="registrationTextInput" maxlength="2000"></textarea>
     </label>
+    <label class="registrationField" for="registrationDiscovererInput">
+      <span>発見者名（任意）</span>
+      <input type="text" autocomplete="off" placeholder="誰か" id="registrationDiscovererInput" class="registrationTextInput" maxlength="15">
+    </label>
     <div class="registrationField">
       <label class="registrationFieldLabel" for="registrationPasswordInput">編集・削除用パスワード</label>
       <div id="registrationPasswordInputWrapper">
@@ -3233,6 +3251,10 @@ background:
       <label class="markerManagementField" for="markerManagementMemoInput">
         <span>メモ</span>
         <textarea id="markerManagementMemoInput" maxlength="2000"></textarea>
+      </label>
+      <label class="markerManagementField" for="markerManagementDiscovererInput">
+        <span>発見者名（任意）</span>
+        <input type="text" autocomplete="off" placeholder="誰か" id="markerManagementDiscovererInput" maxlength="15">
       </label>
     </div>
     <div class="markerManagementField">
@@ -4029,6 +4051,8 @@ function showSceneryDetailCard(jsonData = {}, marker = null) {
   titleElement.textContent = title;
   memoElement.textContent = memo;
   memoElement.hidden = !memo;
+  const name = typeof jsonData.discoverer === "string" ? jsonData.discoverer.trim() : "";
+  document.getElementById("discovererName").textContent = name || "誰か";
 
   if (createdAtMillis === null) {
     dateElement.hidden = true;
@@ -5082,6 +5106,7 @@ function setupRegistrationDialog() {
       const locationName = pendingMarkerData.locationName || "名称未設定";
       const title = titleInput.value.trim() || locationName;
       const memo = memoInput.value.trim();
+      const discoverer = document.getElementById("registrationDiscovererInput").value.trim();
       if (typeof window.firebaseCreateMarker !== "function") {
         throw new Error("登録機能の準備が完了していません。");
       }
@@ -5090,6 +5115,7 @@ function setupRegistrationDialog() {
         ...pendingMarkerData,
         title,
         memo,
+        discoverer,
         locationName,
         password
       });
@@ -5101,6 +5127,7 @@ function setupRegistrationDialog() {
         ...pendingMarkerData,
         title,
         memo,
+        discoverer,
         locationName,
         ownerUid: null,
         createdAt: new Date(),
@@ -5233,6 +5260,7 @@ function openMarkerManagementDialog(marker, mode) {
       `input[name="markerManagementCategory"][value="${currentCategory}"]`
     ).checked = true;
     titleInput.value = typeof marker.jsonData.title === "string" ? marker.jsonData.title : "";
+    document.getElementById("markerManagementDiscovererInput").value = marker.jsonData.discoverer || "";
     memoInput.value = typeof marker.jsonData.memo === "string" ? marker.jsonData.memo : "";
   }
   modal.hidden = false;
@@ -5319,6 +5347,7 @@ function setupMarkerManagementDialog() {
           throw new Error("編集機能の準備が完了していません。");
         }
         const memo = memoInput.value.trim();
+        const discoverer = document.getElementById("markerManagementDiscovererInput").value.trim();
         const camera = pendingMarkerAction.camera;
         const view = camera && saveView.checked ? readMarkerCamera(marker) : null;
         if (camera && saveView.checked && !view) {
@@ -5333,9 +5362,10 @@ function setupMarkerManagementDialog() {
           category,
           title,
           memo,
+          discoverer,
           ...(view ? { view } : {})
         });
-        Object.assign(marker.jsonData, { category, title, memo }, view);
+        Object.assign(marker.jsonData, { category, title, memo, discoverer }, view);
         if (view) {
           for (const entry of panoramaViewHistory) {
             if (entry.detailMarker?.firestoreId !== marker.firestoreId) continue;

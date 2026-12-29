@@ -97,6 +97,7 @@ function normalizeCreateMarkerInput(input) {
       category,
       title,
       memo,
+      discoverer: normalizeText(data.discoverer, "発見者名", 15),
       locationName,
       lat: requireNumber(data.lat, "緯度", -90, 90),
       lng: requireNumber(data.lng, "経度", -180, 180),
@@ -124,6 +125,8 @@ function normalizeUpdateMarkerInput(input) {
     password: normalizeAccessPassword(data.password),
     category,
     title,
+    discoverer: data.discoverer === undefined ? undefined :
+      normalizeText(data.discoverer, "発見者名", 15),
     memo: normalizeText(data.memo, "メモ", 2000),
     view: data.view === undefined ? undefined : normalizeView(data.view),
   };

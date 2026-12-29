@@ -87,6 +87,7 @@ exports.updateMarker = onCall(callableOptions, async (request) => {
       category,
       title,
       memo,
+      discoverer,
       view,
     } = normalizeUpdateMarkerInput(request.data);
     const markerRef = db.collection("mapMarkers").doc(markerId);
@@ -104,6 +105,7 @@ exports.updateMarker = onCall(callableOptions, async (request) => {
         throw accessDenied();
       }
       const updates = {title, memo, ...view};
+      if (discoverer !== undefined) updates.discoverer = discoverer;
       if (category !== undefined) {
         updates.category = category;
       }
