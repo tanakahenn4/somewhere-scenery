@@ -3319,7 +3319,7 @@ background:
     </button>
   </span>
   <div id="searchResults" aria-label="検索候補"></div>
-  <button id="streetViewCoverageButton" type="button" aria-label="ストリートビューの対応範囲" aria-pressed="false">ストリートビュー</button>
+  <button id="streetViewCoverageButton" type="button" aria-label="ストリートビューの対応範囲" aria-pressed="true">ストリートビュー</button>
 
   <button id="loadDataButton">更新</button>
 </div>
@@ -5674,11 +5674,15 @@ function setupStreetViewCoverageButton() {
   const button = document.getElementById("streetViewCoverageButton");
   const streetViewService = new google.maps.StreetViewService();
 
+  function setCoverageVisible(visible) {
+    coverageLayer.setMap(visible ? map : null);
+    map.setOptions({ draggableCursor: visible ? "pointer" : null });
+    button.setAttribute("aria-pressed", String(visible));
+  }
+
+  setCoverageVisible(button.getAttribute("aria-pressed") === "true");
   button.addEventListener("click", () => {
-    const isVisible = coverageLayer.getMap() === map;
-    coverageLayer.setMap(isVisible ? null : map);
-    map.setOptions({ draggableCursor: isVisible ? null : "pointer" });
-    button.setAttribute("aria-pressed", String(!isVisible));
+    setCoverageVisible(coverageLayer.getMap() !== map);
   });
 
   map.addListener("click", async event => {
